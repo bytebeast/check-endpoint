@@ -100,8 +100,8 @@
 <rect x="638.4" y="686.0" width="93.3" height="17" fill="#1e1e2e"/>
 <text x="685.0" y="699.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6e3a1" text-anchor="middle">response body</text>
 <line x1="894" y1="725" x2="476" y2="755" stroke="#a6e3a1" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6e3a1"/>
-<rect x="614.0" y="731.0" width="142.0" height="17" fill="#1e1e2e"/>
-<text x="685.0" y="744.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6e3a1" text-anchor="middle">...more body segments...</text>
+<rect x="625.0" y="731.0" width="120.0" height="17" fill="#1e1e2e"/>
+<text x="685.0" y="744.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6e3a1" text-anchor="middle">...last body segment</text>
 <line x1="476" y1="780" x2="894" y2="810" stroke="#585b70" stroke-width="1.4" marker-end="url(#arrow)" style="color:#585b70"/>
 <rect x="610.9" y="786.0" width="148.2" height="17" fill="#1e1e2e"/>
 <text x="685.0" y="799.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#6c7086" text-anchor="middle">FIN (after time_total)</text>
