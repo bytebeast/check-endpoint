@@ -56,7 +56,7 @@ get_timings | column -t
 """
 
 GROQ_BODY = (
-    '{"model": "llama-3.3-70b-versatile", "stream": true, "messages": '
+    '{"model": "openai/gpt-oss-120b", "stream": true, "messages": '
     '[{"role": "user", "content": "Count slowly from 1 to 100."}]}'
 )
 
