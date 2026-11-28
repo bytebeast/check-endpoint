@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.0 (2026-11-28)
+
+### Features
+
+- **cli**: add UPLOAD phase, local port and curl -w mapping
+
+<!-- also in this release: ci -->
+
 ## v3.3.1 (2026-11-19)
 
 ### Bug Fixes
