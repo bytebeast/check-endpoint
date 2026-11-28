@@ -325,6 +325,15 @@ STREAM_FIELDS = [
 ]
 STREAM_FIELD_KEYS = [f[0] for f in STREAM_FIELDS]
 
+# UPLOAD splits the request-body send out of 1ST_BYTE. Inserted into FIELDS
+# and LIVE_FIELD_KEYS in main() only when -d sends a body, since on a GET it
+# is always ~0. Needs CURLINFO_POSTTRANSFER_TIME_T, added in libcurl 8.10.0;
+# older builds keep the old layout, with upload time inside 1ST_BYTE.
+UPLOAD_FIELD = ["upload", "UPLOAD", 10]
+UPLOAD_SUPPORTED = (
+    hasattr(pycurl, "POSTTRANSFER_TIME_T") and pycurl.version_info()[2] >= 0x080A00
+)
+
 
 def set_ip_column_width(width):
     for field in FIELDS:
@@ -387,8 +396,8 @@ def marker_for_errno(errno):
 MARKER_WIDTH = (
     max(len(m) for m in (*ERROR_MARKERS.values(), TIMEOUT_MARK, ERROR_MARK)) + 1
 )
-for _field in FIELDS:
-    if _field[0] in LIVE_FIELD_KEYS or _field[0] in ("redirect", "download"):
+for _field in (*FIELDS, UPLOAD_FIELD):
+    if _field[0] in (*LIVE_FIELD_KEYS, "upload", "redirect", "download"):
         _field[2] = max(_field[2], MARKER_WIDTH)
 del _field
 
@@ -475,6 +484,8 @@ RAW_TIME_GETTERS = {
     "tcp": lambda c: c.getinfo(pycurl.CONNECT_TIME),
     "tls": lambda c: c.getinfo(pycurl.APPCONNECT_TIME),
     "pretransfer": lambda c: c.getinfo(pycurl.PRETRANSFER_TIME),
+    # Only called when UPLOAD_SUPPORTED. The _T variant is microseconds.
+    "upload": lambda c: c.getinfo(pycurl.POSTTRANSFER_TIME_T) / 1e6,
     "ttfb": lambda c: c.getinfo(pycurl.STARTTRANSFER_TIME),
 }
 
@@ -516,8 +527,15 @@ def _phase_reached(curl, key):
         return True
     if _tls_applies(curl) and curl.getinfo(pycurl.APPCONNECT_TIME) <= 0:
         return False
-    if key == "ttfb" and curl.getinfo(pycurl.PRETRANSFER_TIME) <= 0:
+    if key in ("upload", "ttfb") and curl.getinfo(pycurl.PRETRANSFER_TIME) <= 0:
         return False
+    if key == "upload":
+        # libcurl stamps POSTTRANSFER even when the body never went out: a
+        # server that answers 413 before reading it gets a timer with zero
+        # bytes uploaded. Only a fully sent body counts, which also keeps a
+        # timeout mid-upload on the UPLOAD column. Unknown length is -1.
+        sent = curl.getinfo(pycurl.SIZE_UPLOAD_T)
+        return sent >= curl.getinfo(pycurl.CONTENT_LENGTH_UPLOAD_T)
     return True
 
 
@@ -538,7 +556,10 @@ def try_print_live_field(curl, key, prev_time, row_col=""):
         sys.stdout.flush()
     else:
         write_cell(value, field_width(key), color=row_col)
-    return True, raw
+    # max(): when the server answers Expect with 100 Continue, libcurl stamps
+    # STARTTRANSFER on the 100, before POSTTRANSFER. 1ST_BYTE then reads <1ms
+    # and the next delta must still start from the later of the two.
+    return True, max(raw, prev_time)
 
 
 def _live_phase_already_passed(curl, key):
@@ -652,8 +673,10 @@ def get_final_value(curl, key):
         return f"{count}\u00d7 {human_time(rtime)}"
     if key == "download":
         total = curl.getinfo(pycurl.TOTAL_TIME)
-        ttfb = curl.getinfo(pycurl.STARTTRANSFER_TIME)
-        return human_time(max(total - ttfb, 0.0))
+        start = curl.getinfo(pycurl.STARTTRANSFER_TIME)
+        if "upload" in LIVE_FIELD_KEYS and _phase_reached(curl, "upload"):
+            start = max(start, RAW_TIME_GETTERS["upload"](curl))
+        return human_time(max(total - start, 0.0))
     if key == "total":
         return human_time(curl.getinfo(pycurl.TOTAL_TIME))
     if key == "code":
@@ -1175,6 +1198,9 @@ def run_once(
     res = {
         "run": run_num,
         "ip": connected_ip or ip_display,
+        # Ephemeral source port, for matching a row to LB access logs, flow
+        # logs or a packet capture. libcurl reports -1 with no connection.
+        "local_port": max(curl.getinfo(pycurl.LOCAL_PORT), 0) or None,
         "failed": failed,
         "errno": fail_errno,
         "errmsg": fail_errmsg,
@@ -1444,18 +1470,12 @@ def compute_phase_deltas(curl):
     """Per-phase deltas (seconds) from libcurl timers, matching the live
     display: DNS, TCP CONNECT, TLS HANDSHAKE, PRE-TRANSFER, 1ST BYTE, plus
     BODY DL and TOTAL. A phase that never happened (e.g. TLS on plain http,
-    or anything after a mid-connection failure) comes back as None."""
-    steps = (
-        ("dns", pycurl.NAMELOOKUP_TIME),
-        ("tcp", pycurl.CONNECT_TIME),
-        ("tls", pycurl.APPCONNECT_TIME),
-        ("pretransfer", pycurl.PRETRANSFER_TIME),
-        ("ttfb", pycurl.STARTTRANSFER_TIME),
-    )
+    or anything after a mid-connection failure) comes back as None. UPLOAD
+    is included only when main() enabled it for a -d request."""
     out = {}
     prev = 0.0
-    for key, info in steps:
-        raw = curl.getinfo(info)
+    for key in LIVE_FIELD_KEYS:
+        raw = RAW_TIME_GETTERS[key](curl)
         # _phase_reached rejects the timers libcurl fills in when a transfer
         # fails, so --json and --prometheus never report a first byte for a
         # connection that was refused.
@@ -1463,13 +1483,13 @@ def compute_phase_deltas(curl):
             out[key] = None
             continue
         out[key] = max(raw - prev, 0.0)
-        prev = raw
+        # max() for the 100 Continue case, see try_print_live_field.
+        prev = max(prev, raw)
     total = curl.getinfo(pycurl.TOTAL_TIME)
-    ttfb_raw = curl.getinfo(pycurl.STARTTRANSFER_TIME)
+    # With ttfb reached, prev is STARTTRANSFER or a later POSTTRANSFER, the
+    # same start get_final_value uses for the live BODY_DL cell.
     out["download"] = (
-        max(total - ttfb_raw, 0.0)
-        if total and out["ttfb"] is not None and ttfb_raw > 0
-        else None
+        max(total - prev, 0.0) if total and out["ttfb"] is not None else None
     )
     out["total"] = total if total and total > 0 else None
     return out
@@ -1695,6 +1715,7 @@ _SUMMARY_PHASES = [
     ("tcp", "TCP_CONNECT"),
     ("tls", "TLS_HANDSHAKE"),
     ("pretransfer", "PRE-TRANSFER"),
+    ("upload", "UPLOAD"),
     ("ttfb", "1ST_BYTE"),
     ("download", "BODY_DL"),
     ("total", "TOTAL_TIME"),
@@ -2166,7 +2187,8 @@ def print_provenance_summary(results, want_hints, user_keys, full_cdn=False):
     # Per-request rows.
     for r in ok:
         h = r["headers"]
-        toks = []
+        port = r.get("local_port")
+        toks = [_kv("local-port", str(port) if port else None)]
         for k in keys:
             v = h.get(k)
             if _collapse(k, v):
@@ -2336,6 +2358,11 @@ def build_prometheus_text(url, results, cert, counters=None):
                 "pretransfer",
                 "check_endpoint_pretransfer_seconds",
                 "Pre-transfer time (seconds)",
+            ),
+            (
+                "upload",
+                "check_endpoint_upload_seconds",
+                "Request body upload time (seconds), only with -d",
             ),
             (
                 "ttfb",
@@ -2776,6 +2803,7 @@ class CaptureWriter:
             f"captured-at:     {datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%S.%fZ')}",
             f"url:             {self.url}",
             f"ip:              {res.get('ip') or '-'}",
+            f"local-port:      {res.get('local_port') or '-'}",
             f"http-code:       {code if code is not None else '-'}",
             f"proto:           {res.get('proto') or '-'}",
             f"bytes:           {res['bytes'] if res.get('bytes') is not None else '-'}",
@@ -2790,10 +2818,13 @@ class CaptureWriter:
             ("tcp", "tcp-connect"),
             ("tls", "tls-handshake"),
             ("pretransfer", "pre-transfer"),
+            ("upload", "upload"),
             ("ttfb", "1st-byte"),
             ("download", "body-dl"),
             ("total", "total"),
         ):
+            if key not in phases:
+                continue
             val = phases.get(key)
             if val is None:
                 out.append(f"{label + ':':17}-")
@@ -2954,6 +2985,18 @@ FIELDS REPORTED (in column order)
 
   Every column except TOTAL_TIME is a per-phase delta.
   DNS + TCP + TLS + PRE-TRANSFER + 1ST_BYTE + REDIRECT + BODY_DL ≈ TOTAL_TIME
+
+  With -d/--data, an UPLOAD column goes in before 1ST_BYTE (libcurl 8.10+):
+  UPLOAD         time to hand the whole request body to the kernel. 1ST_BYTE
+                 then counts from the end of the upload, so it is server
+                 wait only. "-" if the server answered before the body went
+                 out (an early 413 or 401). A body that fits the socket
+                 buffer reads <1ms even on a slow link.
+  A round 1.00s here is curl waiting for a "100 Continue" that never came:
+  curl sends "Expect: 100-continue" on large bodies and gives up after 1s.
+  When the server does send 100 Continue, libcurl times 1ST_BYTE on the
+  100, so 1ST_BYTE reads <1ms and the server's processing time shows up in
+  BODY_DL. Add -H "Expect:" to skip the handshake and get a clean split.
 
   With -S/--stream, three extra columns are appended:
   CHUNKS         number of chunks the response body arrived in
@@ -4110,6 +4153,9 @@ NOTE ON -p/-P (IP pinning)
     except OSError as exc:
         sys.stderr.write(f"error: cannot read -d file: {exc}\n")
         sys.exit(2)
+    if data is not None and UPLOAD_SUPPORTED:
+        FIELDS.insert([f[0] for f in FIELDS].index("ttfb"), UPLOAD_FIELD)
+        LIVE_FIELD_KEYS.insert(LIVE_FIELD_KEYS.index("ttfb"), "upload")
 
     cookie_literal, cookie_file = resolve_cookie_arg(args.cookie)
     cookies_active = bool(

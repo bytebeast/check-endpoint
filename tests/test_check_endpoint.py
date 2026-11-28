@@ -85,6 +85,56 @@ def _html_only(conn):
         conn.close()
 
 
+def _read_head(conn):
+    """Read up to the blank line; return (headers lowercased, Content-Length)."""
+    buf = b""
+    while b"\r\n\r\n" not in buf:
+        buf += conn.recv(65536)
+    head, rest = buf.split(b"\r\n\r\n", 1)
+    head = head.lower()
+    length = 0
+    for line in head.split(b"\r\n"):
+        if line.startswith(b"content-length:"):
+            length = int(line.split(b":", 1)[1])
+    return head, length, rest
+
+
+def _continue_then_slow(conn):
+    # Honours Expect: 100-continue, reads the whole body, then takes 300ms.
+    try:
+        head, length, got = _read_head(conn)
+        if b"\r\nexpect: 100-continue" in head:
+            conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+        got = len(got)
+        while got < length:
+            got += len(conn.recv(1 << 20))
+        time.sleep(0.3)
+        conn.sendall(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+        )
+    finally:
+        conn.close()
+
+
+def _reject_early(conn):
+    # Answers 413 off the headers alone, the way a proxy enforcing a body
+    # limit does, so the body is never sent.
+    try:
+        _read_head(conn)
+        conn.sendall(
+            b"HTTP/1.1 413 Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        )
+    finally:
+        conn.close()
+
+
+def _stall_upload(conn):
+    # Takes the headers, never reads the body: the upload stalls once the
+    # socket buffers fill.
+    _read_head(conn)
+    time.sleep(30)
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -133,6 +183,9 @@ def servers(tmp_path_factory):
         "closed": f"http://127.0.0.1:{_listener(_close_now)}/",
         "stall": f"http://127.0.0.1:{_listener(_stall_body)}/",
         "html_only": f"http://127.0.0.1:{_listener(_html_only)}/",
+        "continue_slow": f"http://127.0.0.1:{_listener(_continue_then_slow)}/",
+        "reject_early": f"http://127.0.0.1:{_listener(_reject_early)}/",
+        "stall_upload": f"http://127.0.0.1:{_listener(_stall_upload)}/",
         "tls_bad_cert": f"https://127.0.0.1:{_listener(tls)}/",
     }
 
@@ -150,15 +203,15 @@ def run_cli(*args, env=None):
     )
 
 
-def row_cells(stdout):
+def row_cells(stdout, cols=COLS):
     """{column: cell text} for the first data row, split at header offsets."""
     lines = [ln for ln in stdout.splitlines() if ln.strip()]
     header = next(ln for ln in lines if ln.startswith("#"))
     row = next(ln for ln in lines if ln.startswith("1 "))
-    starts = [header.index(c) for c in COLS]
+    starts = [header.index(c) for c in cols]
     cells = {}
-    for i, c in enumerate(COLS):
-        end = starts[i + 1] if i + 1 < len(COLS) else len(row)
+    for i, c in enumerate(cols):
+        end = starts[i + 1] if i + 1 < len(cols) else len(row)
         cells[c] = row[starts[i] : end]
     return cells
 
@@ -205,8 +258,8 @@ def test_success_row(servers):
 
 def test_marker_columns_fit_every_marker():
     longest = max(len(m) for m in ce.ERROR_MARKERS.values())
-    for key, _label, width in ce.FIELDS:
-        if key in ce.LIVE_FIELD_KEYS or key in ("redirect", "download"):
+    for key, _label, width in (*ce.FIELDS, ce.UPLOAD_FIELD):
+        if key in (*ce.LIVE_FIELD_KEYS, "upload", "redirect", "download"):
             assert width > longest, key
 
 
@@ -221,6 +274,80 @@ def test_phase_deltas_ignore_timers_set_by_a_failed_transfer():
     assert phases["pretransfer"] is None
     assert phases["ttfb"] is None
     assert phases["download"] is None
+
+
+# ----------------------------------------------------------- upload column
+
+UPLOAD_COLS = [
+    *COLS[: COLS.index("1ST_BYTE")],
+    "UPLOAD",
+    *COLS[COLS.index("1ST_BYTE") :],
+]
+needs_upload = pytest.mark.skipif(not ce.UPLOAD_SUPPORTED, reason="libcurl < 8.10")
+
+
+def _secs(cell):
+    if cell == "<1ms":
+        return 0.0
+    if cell.endswith("ms"):
+        return float(cell[:-2]) / 1000
+    return float(cell[:-1])
+
+
+@pytest.fixture(scope="module")
+def big_body(tmp_path_factory):
+    # Big enough for curl to send Expect: 100-continue and to overrun every
+    # loopback socket buffer, so a server that stops reading stalls the upload.
+    path = tmp_path_factory.mktemp("body") / "big"
+    path.write_bytes(b"x" * (32 << 20))
+    return f"@{path}"
+
+
+def test_get_has_no_upload_column(servers):
+    assert "UPLOAD" not in run_cli(servers["ok"]).stdout
+
+
+@needs_upload
+def test_post_fills_upload_and_first_byte(servers):
+    cells = filled(row_cells(run_cli("-d", "x=1", servers["ok"]).stdout, UPLOAD_COLS))
+    assert {"UPLOAD", "1ST_BYTE", "BODY_DL"} <= cells.keys()
+    assert cells["HTTP_CODE"] == "200"
+
+
+@needs_upload
+def test_100_continue_puts_server_time_in_body_dl(servers, big_body):
+    # libcurl stamps STARTTRANSFER on the 100 Continue, before the upload ends.
+    r = run_cli("-d", big_body, servers["continue_slow"])
+    cells = filled(row_cells(r.stdout, UPLOAD_COLS))
+    assert cells["HTTP_CODE"] == "200"
+    assert cells["1ST_BYTE"] == "<1ms"
+    assert _secs(cells["BODY_DL"]) >= 0.3
+
+
+@needs_upload
+def test_expect_disabled_puts_server_time_in_first_byte(servers, big_body):
+    r = run_cli("-d", big_body, "-H", "Expect:", servers["continue_slow"])
+    cells = filled(row_cells(r.stdout, UPLOAD_COLS))
+    assert cells["HTTP_CODE"] == "200"
+    assert _secs(cells["1ST_BYTE"]) >= 0.3
+
+
+@needs_upload
+def test_early_reject_leaves_upload_empty(servers, big_body):
+    r = run_cli("-d", big_body, servers["reject_early"])
+    cells = {k: v.strip() for k, v in row_cells(r.stdout, UPLOAD_COLS).items()}
+    assert cells["HTTP_CODE"] == "413"
+    assert cells["UPLOAD"] == "-"
+    assert cells["1ST_BYTE"] not in ("", "-")
+
+
+@needs_upload
+def test_timeout_mid_upload_lands_on_upload(servers, big_body):
+    r = run_cli("-d", big_body, servers["stall_upload"])
+    cells = row_cells(r.stdout, UPLOAD_COLS)
+    assert cells["UPLOAD"].strip() == "<TO>", filled(cells)
+    for col in ("1ST_BYTE", "BODY_DL"):
+        assert cells[col].strip() in ("", "-"), (col, filled(cells))
 
 
 # ------------------------------------------------------------- exit codes
@@ -414,6 +541,13 @@ def test_ip_is_the_address_curl_connected_to(servers):
     assert res["ip"] == "127.0.0.1"
 
 
+def test_local_port_is_recorded_only_with_a_connection(servers):
+    ok = ce.run_once(1, servers["ok"], 2, quiet=True)
+    assert 0 < ok["local_port"] < 65536
+    refused = ce.run_once(1, servers["refused"], 2, quiet=True)
+    assert refused["local_port"] is None
+
+
 # ------------------------------------------------------------ prometheus
 
 
@@ -462,6 +596,15 @@ def test_total_suffix_only_on_counters():
     for name, mtype in types.items():
         assert name.endswith("_total") == (mtype == "counter"), name
     assert types["check_endpoint_requests_total"] == "counter"
+
+
+def test_upload_metric_only_when_measured():
+    plain = _metrics(ce.build_prometheus_text("http://x/", [_res()], None))
+    assert "check_endpoint_upload_seconds" not in plain
+    res = _res()
+    res["phases"]["upload"] = 0.25
+    m = _metrics(ce.build_prometheus_text("http://x/", [res], None))
+    assert m["check_endpoint_upload_seconds"][1] == "0.250000"
 
 
 @pytest.mark.parametrize(

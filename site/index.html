@@ -98,9 +98,9 @@
   }
   .bar button:hover { color: var(--text); border-color: var(--surface1); }
   #screen {
-    /* The table is ~156 columns wide; scale the font so it fits the window
+    /* The table is ~168 columns wide; scale the font so it fits the window
        on desktop, and scroll sideways instead of wrapping on small screens. */
-    font: clamp(10px, calc((var(--wrap) - 44px) / 95), 13.5px)/1.6 var(--mono);
+    font: clamp(10px, calc((var(--wrap) - 44px) / 102), 13.5px)/1.6 var(--mono);
     padding: 18px 20px 22px; height: calc(32 * 1.6em + 40px);
     overflow-x: auto; overflow-y: hidden; white-space: pre; color: var(--text);
   }
@@ -142,6 +142,8 @@
   .card:nth-child(6n+4) > code { color: var(--peach); }
   .card:nth-child(6n+5) > code { color: var(--green); }
   .card:nth-child(6n+6) > code { color: var(--sky); }
+
+  .diagram { display: block; width: 100%; max-width: 1000px; height: auto; margin: 0 auto; }
 
   .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
   .run { border-radius: 12px; border: 1px solid var(--surface0); background: var(--mantle); overflow: hidden; }
@@ -224,10 +226,18 @@
       <div class="card"><code>-b -j --show-cookies</code><h3>Cookies and sessions</h3><p>Cookies persist across every run in an invocation. Test login flows and session affinity.</p></div>
       <div class="card"><code>--capture-on failed</code><h3>Output capture</h3><p>Full responses written to disk for the runs that matter, without moving the timings.</p></div>
       <div class="card"><code>-H -d -X -4 -6</code><h3>curl-compatible flags</h3><p>Auth headers, POST bodies, methods, IP family. Your muscle memory already works.</p></div>
+      <div class="card"><code>UPLOAD</code><h3>Upload timing</h3><p>With <code>-d</code>, sending the body gets its own column, so a slow upload stops looking like a slow server.</p></div>
       <div class="card"><code>--prometheus</code><h3>Prometheus exporter</h3><p>Re-probes on every scrape. Helm chart and ServiceMonitor included.</p></div>
       <div class="card"><code>ghcr.io</code><h3>Runs as a container</h3><p>Probe from a pod, CI job or bastion inside the network you're debugging. No pycurl build.</p></div>
       <div class="card"><code>catppuccin</code><h3>Color that means something</h3><p>Cool blues for fast, warm peach and red for slow. Auto-off when piped.</p></div>
     </div>
+  </section>
+
+  <section id="timers">
+    <div class="eyebrow">Under the hood</div>
+    <h2>The same timers as <code>curl -w</code>.</h2>
+    <p class="intro">curl prints each timer as a running total from the start of the request. check-endpoint prints the gap between one timer and the next, in the column named in brackets.</p>
+    <img class="diagram" src="curl-timeline.svg" width="1000" height="900" loading="lazy" alt="Sequence diagram of an HTTPS request between client, DNS resolver and web server, marking where libcurl sets each curl -w timer and the check-endpoint column that phase fills: time_namelookup (DNS), time_connect (TCP_CONNECT), time_appconnect (TLS_HANDSHAKE), time_pretransfer (PRE-TRANSFER), time_posttransfer (UPLOAD), time_starttransfer (1ST_BYTE), time_total (TOTAL_TIME)">
   </section>
 
   <section id="install">
@@ -268,24 +278,24 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
   // Sample data, not a real capture. Two backends in rotation, the second a
   // little slower to answer, and one cold-cache outlier on run 7.
   const RUNS = [
-    // ip,             dns,  tcp,  tls,  pre, ttfb,  dl   (ms)
-    ["203.0.113.24", 24.3, 18.2, 36.8, 0.4,  142, 0.6],
-    ["203.0.113.31",  1.8, 19.4, 38.1, 0.3,  211, 0.5],
-    ["203.0.113.24",  1.2, 17.6, 35.2, 0.3,  138, 0.4],
-    ["203.0.113.31",  1.4, 21.1, 39.7, 0.4,  204, 0.6],
-    ["203.0.113.24",  1.1, 18.9, 36.2, 0.3,  147, 0.5],
-    ["203.0.113.31",  1.4, 20.2, 37.4, 0.3,  226, 0.5],
-    ["203.0.113.24",  1.3, 18.1, 34.9, 0.4, 1184, 0.7],
-    ["203.0.113.31",  1.6, 19.8, 38.8, 0.3,  198, 0.4],
-    ["203.0.113.24",  1.2, 17.9, 35.4, 0.3,  151, 0.5],
-    ["203.0.113.31",  1.7, 22.4, 40.2, 0.4,  219, 0.6],
+    // ip,             dns,  tcp,  tls,  pre,  up, ttfb,  dl   (ms)
+    ["203.0.113.24", 24.3, 18.2, 36.8, 0.4, 0.2,  142, 0.6],
+    ["203.0.113.31",  1.8, 19.4, 38.1, 0.3, 0.1,  211, 0.5],
+    ["203.0.113.24",  1.2, 17.6, 35.2, 0.3, 0.1,  138, 0.4],
+    ["203.0.113.31",  1.4, 21.1, 39.7, 0.4, 0.2,  204, 0.6],
+    ["203.0.113.24",  1.1, 18.9, 36.2, 0.3, 0.1,  147, 0.5],
+    ["203.0.113.31",  1.4, 20.2, 37.4, 0.3, 0.1,  226, 0.5],
+    ["203.0.113.24",  1.3, 18.1, 34.9, 0.4, 0.2, 1184, 0.7],
+    ["203.0.113.31",  1.6, 19.8, 38.8, 0.3, 0.1,  198, 0.4],
+    ["203.0.113.24",  1.2, 17.9, 35.4, 0.3, 0.1,  151, 0.5],
+    ["203.0.113.31",  1.7, 22.4, 40.2, 0.4, 0.2,  219, 0.6],
   ];
   const BYTES = 312, CODE = "201", PROTO = "h2";
 
   // Column widths copied from the real header row.
   const COLS = [["#", 4], ["IP_ADDRESS", 16], ["DNS", 12], ["TCP_CONNECT", 13],
-    ["TLS_HANDSHAKE", 15], ["PRE-TRANSFER", 14], ["1ST_BYTE", 12], ["REDIRECT", 13],
-    ["BODY_DL", 12], ["TOTAL_TIME", 12], ["HTTP_CODE", 11], ["TOTAL_BYTES", 13], ["PROTO", 7]];
+    ["TLS_HANDSHAKE", 15], ["PRE-TRANSFER", 14], ["UPLOAD", 12], ["1ST_BYTE", 12],
+    ["REDIRECT", 13], ["BODY_DL", 12], ["TOTAL_TIME", 12], ["HTTP_CODE", 11], ["TOTAL_BYTES", 13], ["PROTO", 7]];
 
   const CMD = [
     [["$ ", "grn"], ["./check-endpoint.py ", ""], ["-c ", "flag"], ["10 ", ""], ["--stats", "flag"], [" \\", "dim"]],
@@ -352,7 +362,7 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
     }
   }
 
-  async function row(i, [ip, dns, tcp, tls, pre, ttfb, dl]) {
+  async function row(i, [ip, dns, tcp, tls, pre, up, ttfb, dl]) {
     const w = COLS.map(c => c[1]);
     const rowCls = i % 2 ? "sub" : "";
     const wait = ms => sleep(Math.min(Math.max(ms, 45), 1400));
@@ -367,15 +377,17 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
     cell(timeSpans(fmtTime(tls)), w[4]);
     await wait(pre);
     cell(timeSpans(fmtTime(pre)), w[5]);
+    await wait(up);
+    cell(timeSpans(fmtTime(up)), w[6]);
     await wait(ttfb);
-    cell(timeSpans(fmtTime(ttfb)), w[6]);
-    cell([["n/a", "dim"]], w[7]);
+    cell(timeSpans(fmtTime(ttfb)), w[7]);
+    cell([["n/a", "dim"]], w[8]);
     await wait(dl);
-    cell(timeSpans(fmtTime(dl)), w[8]);
-    cell(timeSpans(fmtTime(dns + tcp + tls + pre + ttfb + dl)), w[9]);
-    cell([[CODE, "grn"]], w[10]);
-    cell(bytesSpans(fmtBytes(BYTES)), w[11]);
-    cell([[PROTO, rowCls]], w[12]);
+    cell(timeSpans(fmtTime(dl)), w[9]);
+    cell(timeSpans(fmtTime(dns + tcp + tls + pre + up + ttfb + dl)), w[10]);
+    cell([[CODE, "grn"]], w[11]);
+    cell(bytesSpans(fmtBytes(BYTES)), w[12]);
+    cell([[PROTO, rowCls]], w[13]);
   }
 
   // Nearest-rank percentile and population stdev, as in _stat_values().
@@ -388,13 +400,13 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
   }
 
   async function summary() {
-    const LABELS = ["DNS", "TCP_CONNECT", "TLS_HANDSHAKE", "PRE-TRANSFER", "1ST_BYTE", "BODY_DL", "TOTAL_TIME"];
+    const LABELS = ["DNS", "TCP_CONNECT", "TLS_HANDSHAKE", "PRE-TRANSFER", "UPLOAD", "1ST_BYTE", "BODY_DL", "TOTAL_TIME"];
     newLine();
     newLine(); put(`SUMMARY  (${RUNS.length} ok, 0 failed)`, "hd");
     newLine(); put("PHASE".padEnd(14) + ["min", "p50", "p90", "p95", "p99", "max", "mean", "stdev"].map(c => c.padStart(9)).join(""), "hd");
     for (const [k, label] of LABELS.entries()) {
       await sleep(70);
-      const col = k < 6 ? RUNS.map(r => r[k + 1]) : RUNS.map(r => r.slice(1).reduce((a, b) => a + b, 0));
+      const col = k < 7 ? RUNS.map(r => r[k + 1]) : RUNS.map(r => r.slice(1).reduce((a, b) => a + b, 0));
       newLine(); put(label.padEnd(14), "sub");
       stats(col).forEach(v => { const t = fmtTime(v); rightCell(t, timeSpans(t), 9); });
     }

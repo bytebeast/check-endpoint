@@ -105,6 +105,9 @@ it in ways that aren't as convenient with the curl command-line interface.
   (`h1`, `h1.0`, `h2`, or `h3`); falls back gracefully to HTTP/1.1
 - **Body and header support** - POST payloads, auth headers, custom content
   types; works against authenticated and stateful endpoints
+- **Upload timing** - with `-d`, an `UPLOAD` column splits sending the request
+  body out of `1ST_BYTE`, so a slow upload and a slow server no longer look the
+  same (libcurl 8.10+)
 - **Percentile summary** - `--stats` reports min / p50 / p90 / p95 / p99 / max /
   mean / stdev per phase across `-c N` runs, so you see tail latency and jitter,
   not just a single sample; with `-S` it also reports the same spread over
@@ -179,6 +182,7 @@ are driven by flags rather than by a single field.
 | `TCP_CONNECT`                    | TCP & network                  |
 | `TLS_HANDSHAKE`                  | TLS & security                 |
 | `PRE-TRANSFER`                   | Client-side & proxy setup      |
+| `UPLOAD`                         | Request body upload (`-d`)     |
 | `1ST_BYTE`                       | Server processing              |
 | `REDIRECT`                       | Redirect chains                |
 | `BODY_DL`                        | Body transfer & server-side IO |
@@ -286,6 +290,31 @@ are driven by flags rather than by a single field.
 - **A useful control** - because it should be ~0ms on a direct connection, a
   non-zero value warns that the measurements themselves may be distorted by
   local load; treat the rest of that row with suspicion
+
+### `[UPLOAD]` - Request body upload (only with `-d`)
+
+Without this column, the time spent sending a request body sits inside
+`1ST_BYTE`, so a slow upload reads as a slow server. With `-d` it gets its own
+column and `1ST_BYTE` counts from the end of the upload. Needs libcurl 8.10 or
+newer; on older builds the column is left out and upload time stays inside
+`1ST_BYTE` as before.
+
+- **A round `1.00s`** - curl sends `Expect: 100-continue` on large bodies and
+  waits up to a second for the server to say go ahead. A server or proxy that
+  ignores `Expect` costs every large upload that full second. Add `-H "Expect:"`
+  to confirm: the second disappears
+- **Slow uplink or a throttling proxy** - `UPLOAD` grows with body size while
+  `1ST_BYTE` stays flat
+- **`-` with a `413` or `401`** - the server answered off the headers alone and
+  the body was never sent, which is what you want from a body size limit or an
+  auth check in front of the backend
+- **Small bodies read `<1ms` even on a slow link** - the timer stops when the
+  last byte is handed to the kernel, not when the server has it. A body that
+  fits the socket buffer is "sent" instantly
+- **When the server does answer `100 Continue`** - libcurl times the first byte
+  on the `100`, so `1ST_BYTE` reads `<1ms` and the server's processing time shows
+  up in `BODY_DL` instead. That's a libcurl limitation. Add `-H "Expect:"` to
+  skip the handshake and get processing time back in `1ST_BYTE`
 
 ### `[1ST_BYTE]` - Server processing
 
@@ -480,6 +509,11 @@ run, typically a trace or request id).
   `x-served-by = shield-IAD, shield-IAD, edge-PAO` collapse by default to just
   `x-served-by(final) = edge-PAO   [3 hops in chain]`; add `--full-cdn` when you
   want the whole chain
+- **Find a request in the load balancer's logs** - every row starts with
+  `local-port=`, the source port of that request's connection. ALB access logs,
+  VPC flow logs and `tcpdump` all record the client port, so
+  `IP_ADDRESS` plus `local-port` picks out the exact entry for a slow or failed
+  run
 
 #### `-H` / `-d` / `-X` - Authentication & specific endpoints
 
@@ -1019,7 +1053,7 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 | `-6` / `--ipv6`                                 | Force IPv6 resolution                                                                                                                                                                                 |
 | `-a ALIAS` / `--user-agent ALIAS`               | Use a baked-in UA string: `chrome`, `firefox`, `edge`, `safari`, `googlebot`, `curl`, `pycurl`, `curl-browser`. Browser aliases and `curl-browser` also send browser `Accept`/`Accept-Language` unless `-H` sets them |
 | `-H 'K: V'` / `--header`                        | Custom request header, repeatable                                                                                                                                                                     |
-| `-d DATA` / `--data`                            | Request body (POST); prefix with `@` to read from a file                                                                                                                                              |
+| `-d DATA` / `--data`                            | Request body (POST); prefix with `@` to read from a file. Adds the `UPLOAD` column                                                                                                                    |
 | `-X METHOD` / `--request`                       | Force an HTTP method (e.g. `PUT`, `DELETE`)                                                                                                                                                           |
 | `-F` / `--force-dns`                            | Re-resolve DNS and open a new connection on every redirect hop; separate runs never share either                                                                                                      |
 | `-P` / `--auto-pin`                             | Resolve once, then pin all repeats to that IP                                                                                                                                                         |
@@ -1311,8 +1345,9 @@ session-affinity behavior across a sequence of requests instead of just one.
 
 Where `--show-headers` shows only the final response, `--server-hints` walks
 **every** request and prints the headers that reveal which server, edge, CDN, or
-backend produced each one. Each successful run gets a row (number, IP, and the
-headers as `key=value`), followed by a rollup that classifies each header:
+backend produced each one. Each successful run gets a row (number, IP, the
+connection's local port, and the headers as `key=value`), followed by a rollup
+that classifies each header:
 
 - **constant** - the same value on every run (for example `server=nginx`)
 - **varied** - a few distinct values with per-value counts (the real signal for
@@ -1387,7 +1422,8 @@ ce-capture/
 Run files are named for the run number exactly as it appears in the table's `#`
 column, so a failing row maps straight to its file with no arithmetic. Each one
 holds the outcome, every phase timing in both human units and raw seconds (the
-raw value is the one to feed a script), status, IP, protocol, assertion results,
+raw value is the one to feed a script), status, IP and local port, protocol,
+assertion results,
 cookies, response headers, and the response body written as **raw bytes** - so a
 binary or oddly-encoded payload survives byte-for-byte rather than being mangled
 into replacement characters.
@@ -1400,6 +1436,7 @@ outcome:         ASSERTION-FAILED
 captured-at:     2026-08-12T14:23:06.417293Z
 url:             https://example.com/health
 ip:              93.184.216.34
+local-port:      51874
 http-code:       503
 proto:           h2
 bytes:           280
@@ -1504,7 +1541,8 @@ Each scrape runs `-c` probes (default 1), so `-c > 1` also exposes per-scrape
 total-time percentiles (each one only once there are enough samples: p90 needs
 `-c 10`, p95 `-c 20`, p99 `-c 100`; below that they would just repeat the max).
 Exposed series include `check_endpoint_up` (the most recent probe), the
-per-phase `*_seconds` gauges, `check_endpoint_http_response_code`,
+per-phase `*_seconds` gauges (plus `check_endpoint_upload_seconds` when probing
+with `-d`), `check_endpoint_http_response_code`,
 `check_endpoint_response_bytes`, (over HTTPS) `check_endpoint_tls_expiry_days`,
 and `check_endpoint_tls_verification_disabled`.
 
@@ -1537,7 +1575,8 @@ or scrape annotations) and example alert rules.
 | `TCP_CONNECT`   | Duration of TCP handshake (phase only)                                                                                                                                                  |
 | `TLS_HANDSHAKE` | Duration of TLS negotiation; `n/a` for plain `http://`                                                                                                                                  |
 | `PRE-TRANSFER`  | Time from connect-ready to request-send-ready; typically ~0ms on direct HTTPS                                                                                                           |
-| `1ST_BYTE`      | Time from request sent to first byte of response - the clearest indicator of server-side processing time                                                                                |
+| `UPLOAD`        | _(only with `-d`, libcurl 8.10+)_ Time to send the request body; `-` if the server answered before the body went out                                                                    |
+| `1ST_BYTE`      | Time from request sent to first byte of response - the clearest indicator of server-side processing time. With `UPLOAD` shown, it counts from the end of the upload                     |
 | `REDIRECT`      | Count and total time of any redirects followed; `n/a` when none. This is why `TOTAL_TIME` can exceed the sum of other columns.                                                          |
 | `BODY_DL`       | Time to receive the complete response body after the first byte                                                                                                                         |
 | `TOTAL_TIME`    | End-to-end wall-clock time including all redirects (the only cumulative column)                                                                                                         |
@@ -1550,6 +1589,7 @@ or scrape annotations) and example alert rules.
 
 `CHUNKS`, `AVG_GAP`, and `MAX_GAP` only appear when `-S`/`--stream` is passed;
 without it, the columns end at `PROTO` and the rest of the table is unaffected.
+`UPLOAD` likewise only appears with `-d`, so a plain GET keeps the same layout.
 
 > **Note on `PRE-TRANSFER = 0ms`:** This is correct behavior for direct HTTPS
 > connections. Once TLS completes, libcurl is immediately ready to transfer -
@@ -1580,6 +1620,67 @@ without it, the columns end at `PROTO` and the rest of the table is unaffected.
 > stalls once for 1.2s reports `AVG_GAP 13ms`, a gap it never produced. Add
 > `--stats` for the full distribution over every gap; see
 > [Streaming gap percentiles](#streaming-gap-percentiles--s---stats).
+
+---
+
+## Mapping to curl `-w` variables
+
+check-endpoint reads the same libcurl timers that `curl -w` prints, so every
+column can be reproduced from curl output. The difference is that curl's
+`time_*` variables are cumulative from the start of the request, and the
+columns here are per-phase deltas.
+
+<p align="center">
+  <img src="images/curl-timeline.png" alt="curl -w timers on an HTTPS request, each labelled with the check-endpoint column for the phase that ends there">
+</p>
+
+| check-endpoint                                         | curl `-w`                                     | How the column is derived                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `IP_ADDRESS`                                           | `remote_ip`                                   | Printed from a separate lookup before curl connects; `(connected: IP)` from `remote_ip` when they differ    |
+| `DNS`                                                  | `time_namelookup`                             | As is                                                                                                       |
+| `TCP_CONNECT`                                          | `time_connect`                                | `time_connect - time_namelookup`                                                                            |
+| `TLS_HANDSHAKE`                                        | `time_appconnect`                             | `time_appconnect - time_connect`; `n/a` on plain `http://`, where curl reports 0                            |
+| `PRE-TRANSFER`                                         | `time_pretransfer`                            | Minus `time_appconnect` (or `time_connect` on plain `http://`)                                              |
+| `UPLOAD` (`-d` only)                                   | `time_posttransfer`                           | `time_posttransfer - time_pretransfer`, only once `size_upload` reaches the full body size                  |
+| `1ST_BYTE`                                             | `time_starttransfer`                          | Minus `time_pretransfer`, or minus `time_posttransfer` when `UPLOAD` is shown; never below 0                |
+| `REDIRECT`                                             | `num_redirects`, `time_redirect`              | Shown as `count× time`                                                                                      |
+| `BODY_DL`                                              | `time_total`, `time_starttransfer`            | `time_total - time_starttransfer`, or minus `time_posttransfer` when that is later                          |
+| `TOTAL_TIME`                                           | `time_total`                                  | As is                                                                                                       |
+| `HTTP_CODE`                                            | `http_code` / `response_code`                 | As is                                                                                                       |
+| `TOTAL_BYTES`                                          | `size_download`                               | Shown in human units                                                                                        |
+| `PROTO`                                                | `http_version`                                | `1.1` → `h1`, `1.0` → `h1.0`, `2` → `h2`, `3` → `h3`                                                        |
+| Failure markers                                        | `exitcode`, `errormsg`                        | The marker comes from the exit code; the TLS FAILURE block prints `errormsg`. Captures record the exit code |
+| `--tls-info`, TLS FAILURE block                        | `certs`, `num_certs`                          | The chain is parsed and the leaf certificate printed                                                        |
+| `local-port=` in `--server-hints` and captures         | `local_port`                                  | As is                                                                                                       |
+| `--show-headers`, `--server-hints`, `--capture-header` | `header{name}`, `header_json`, `content_type` | Selected response headers by name                                                                           |
+| `CHUNKS`, `AVG_GAP`, `MAX_GAP` (`-S`)                  | none                                          | curl has no per-chunk timing; check-endpoint timestamps every libcurl write callback                        |
+
+Because `UPLOAD` and `1ST_BYTE` are measured against `time_posttransfer`, a
+`-d` row lines up with curl only on curl 8.10 or newer, which added that
+variable. On a server that answers `Expect: 100-continue`, curl itself
+reports `time_starttransfer` earlier than `time_posttransfer`, because it is
+stamped on the `100`; see [`[UPLOAD]`](#upload---request-body-upload-only-with--d).
+
+### Not shown, and why
+
+| curl `-w`                                                                                         | Why check-endpoint doesn't show it                                                                                                |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `time_queue`                                                                                      | Time spent queued in a multi handle before starting (curl 8.12.0). check-endpoint drives one handle at a time, so it is always ~0 |
+| `remote_port`                                                                                     | The port from the URL, or the proxy's port. Nothing the URL doesn't already say                                                   |
+| `local_ip`                                                                                        | The address of the machine running the probe. The same on every row                                                               |
+| `num_connects`, `conn_id`, `xfer_id`                                                              | Every run uses a new handle and opens a new connection, so these only change when a redirect moves to another host                |
+| `ssl_verify_result`, `proxy_ssl_verify_result`                                                    | A verification failure already shows as `<TLS-FAIL>` and the TLS FAILURE block names the cause in words                           |
+| `tls_earlydata`                                                                                   | Only non-zero when TLS early data (0-RTT) is turned on, which check-endpoint never does                                           |
+| `proxy_used`, `http_connect`                                                                      | No proxy reporting. A proxy picked up from `https_proxy` still works, and its `CONNECT` time lands in `PRE-TRANSFER`              |
+| `size_upload`, `size_request`, `size_header`                                                      | Used internally to gate `UPLOAD` but not printed; the body you sent is the size of `-d`                                           |
+| `speed_download`, `speed_upload`                                                                  | Derivable: `TOTAL_BYTES / BODY_DL`                                                                                                |
+| `redirect_url`                                                                                    | Redirects are always followed, so the last response has nowhere left to go                                                        |
+| `url_effective`, `method`, `scheme`, `url`, `url.*`, `urle.*`                                     | What you typed. Redirects show up in the `REDIRECT` column, but the final URL isn't printed                                       |
+| `referer`                                                                                         | Only set by `--referer` or auto-referer, neither of which exists here                                                             |
+| `num_headers`                                                                                     | Header values are what matter, and `--show-headers` prints those                                                                  |
+| `num_retries`                                                                                     | There is no retry option; every run is one attempt                                                                                |
+| `size_delivered`                                                                                  | Bytes written out after decoding. check-endpoint never asks for compression, so it equals `TOTAL_BYTES`                           |
+| `filename_effective`, `ftp_entry_path`, `output`, `stdout`, `stderr`, `onerror`, `urlnum`, `json` | curl command-line plumbing (output files, FTP, `--next` sequences), not something measured about the request                      |
 
 ---
 
