@@ -1,0 +1,736 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1569" height="1120" viewBox="0 0 1569 1120">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py -c 10 --expect-body &#x27;google&#x27; --tls-info https://google.com</text>
+<text x="20.0" y="54" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="54" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="54" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="54" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="54" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="54" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="54" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="54" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="54" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="54" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="54" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="54" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="54" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="74" fill="#6c7086">1   </text>
+<text x="53.6" y="74" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="74" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="74" fill="#94e2d5">19</text>
+<text x="305.6" y="74" fill="#89dceb">ms</text>
+<text x="398.0" y="74" fill="#94e2d5">42</text>
+<text x="414.8" y="74" fill="#89dceb">ms</text>
+<text x="524.0" y="74" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="74" fill="#94e2d5">47</text>
+<text x="658.4" y="74" fill="#89dceb">ms</text>
+<text x="742.4" y="74" fill="#fab387">1× 112ms     </text>
+<text x="851.6" y="74" fill="#94e2d5">45</text>
+<text x="868.4" y="74" fill="#89dceb">ms</text>
+<text x="952.4" y="74" fill="#f9e2af">324</text>
+<text x="977.6" y="74" fill="#fab387">ms</text>
+<text x="1053.2" y="74" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="74" fill="#f9e2af">85.3KB       </text>
+<text x="1254.8" y="74" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="74" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="94" fill="#6c7086">2   </text>
+<text x="53.6" y="94" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="94" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="94" fill="#94e2d5">24</text>
+<text x="305.6" y="94" fill="#89dceb">ms</text>
+<text x="398.0" y="94" fill="#94e2d5">45</text>
+<text x="414.8" y="94" fill="#89dceb">ms</text>
+<text x="524.0" y="94" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="94" fill="#94e2d5">50</text>
+<text x="658.4" y="94" fill="#89dceb">ms</text>
+<text x="742.4" y="94" fill="#fab387">1× 122ms     </text>
+<text x="851.6" y="94" fill="#94e2d5">47</text>
+<text x="868.4" y="94" fill="#89dceb">ms</text>
+<text x="952.4" y="94" fill="#f9e2af">307</text>
+<text x="977.6" y="94" fill="#fab387">ms</text>
+<text x="1053.2" y="94" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="94" fill="#f9e2af">85.3KB       </text>
+<text x="1254.8" y="94" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="94" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="114" fill="#6c7086">3   </text>
+<text x="53.6" y="114" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="114" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="114" fill="#94e2d5">26</text>
+<text x="305.6" y="114" fill="#89dceb">ms</text>
+<text x="398.0" y="114" fill="#94e2d5">50</text>
+<text x="414.8" y="114" fill="#89dceb">ms</text>
+<text x="524.0" y="114" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="114" fill="#94e2d5">45</text>
+<text x="658.4" y="114" fill="#89dceb">ms</text>
+<text x="742.4" y="114" fill="#fab387">1× 124ms     </text>
+<text x="851.6" y="114" fill="#94e2d5">55</text>
+<text x="868.4" y="114" fill="#89dceb">ms</text>
+<text x="952.4" y="114" fill="#f9e2af">323</text>
+<text x="977.6" y="114" fill="#fab387">ms</text>
+<text x="1053.2" y="114" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="114" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="114" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="114" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="134" fill="#6c7086">4   </text>
+<text x="53.6" y="134" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="134" fill="#89dceb">1</text>
+<text x="196.4" y="134" fill="#94e2d5">ms</text>
+<text x="288.8" y="134" fill="#94e2d5">21</text>
+<text x="305.6" y="134" fill="#89dceb">ms</text>
+<text x="398.0" y="134" fill="#94e2d5">41</text>
+<text x="414.8" y="134" fill="#89dceb">ms</text>
+<text x="524.0" y="134" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="134" fill="#94e2d5">49</text>
+<text x="658.4" y="134" fill="#89dceb">ms</text>
+<text x="742.4" y="134" fill="#fab387">1× 113ms     </text>
+<text x="851.6" y="134" fill="#94e2d5">44</text>
+<text x="868.4" y="134" fill="#89dceb">ms</text>
+<text x="952.4" y="134" fill="#f9e2af">310</text>
+<text x="977.6" y="134" fill="#fab387">ms</text>
+<text x="1053.2" y="134" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="134" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="134" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="134" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="154" fill="#6c7086">5   </text>
+<text x="53.6" y="154" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="154" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="154" fill="#94e2d5">21</text>
+<text x="305.6" y="154" fill="#89dceb">ms</text>
+<text x="398.0" y="154" fill="#94e2d5">49</text>
+<text x="414.8" y="154" fill="#89dceb">ms</text>
+<text x="524.0" y="154" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="154" fill="#94e2d5">41</text>
+<text x="658.4" y="154" fill="#89dceb">ms</text>
+<text x="742.4" y="154" fill="#fab387">1× 113ms     </text>
+<text x="851.6" y="154" fill="#94e2d5">49</text>
+<text x="868.4" y="154" fill="#89dceb">ms</text>
+<text x="952.4" y="154" fill="#f9e2af">307</text>
+<text x="977.6" y="154" fill="#fab387">ms</text>
+<text x="1053.2" y="154" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="154" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="154" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="154" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="174" fill="#6c7086">6   </text>
+<text x="53.6" y="174" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="174" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="174" fill="#94e2d5">21</text>
+<text x="305.6" y="174" fill="#89dceb">ms</text>
+<text x="398.0" y="174" fill="#94e2d5">47</text>
+<text x="414.8" y="174" fill="#89dceb">ms</text>
+<text x="524.0" y="174" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="174" fill="#94e2d5">46</text>
+<text x="658.4" y="174" fill="#89dceb">ms</text>
+<text x="742.4" y="174" fill="#fab387">1× 119ms     </text>
+<text x="851.6" y="174" fill="#94e2d5">51</text>
+<text x="868.4" y="174" fill="#89dceb">ms</text>
+<text x="952.4" y="174" fill="#f9e2af">311</text>
+<text x="977.6" y="174" fill="#fab387">ms</text>
+<text x="1053.2" y="174" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="174" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="174" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="174" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="194" fill="#6c7086">7   </text>
+<text x="53.6" y="194" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="194" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="194" fill="#94e2d5">22</text>
+<text x="305.6" y="194" fill="#89dceb">ms</text>
+<text x="398.0" y="194" fill="#94e2d5">39</text>
+<text x="414.8" y="194" fill="#89dceb">ms</text>
+<text x="524.0" y="194" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="194" fill="#94e2d5">52</text>
+<text x="658.4" y="194" fill="#89dceb">ms</text>
+<text x="742.4" y="194" fill="#fab387">1× 115ms     </text>
+<text x="851.6" y="194" fill="#94e2d5">46</text>
+<text x="868.4" y="194" fill="#89dceb">ms</text>
+<text x="952.4" y="194" fill="#f9e2af">352</text>
+<text x="977.6" y="194" fill="#fab387">ms</text>
+<text x="1053.2" y="194" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="194" fill="#f9e2af">85.2KB       </text>
+<text x="1254.8" y="194" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="194" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="214" fill="#6c7086">8   </text>
+<text x="53.6" y="214" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="214" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="214" fill="#94e2d5">22</text>
+<text x="305.6" y="214" fill="#89dceb">ms</text>
+<text x="398.0" y="214" fill="#94e2d5">47</text>
+<text x="414.8" y="214" fill="#89dceb">ms</text>
+<text x="524.0" y="214" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="214" fill="#94e2d5">55</text>
+<text x="658.4" y="214" fill="#89dceb">ms</text>
+<text x="742.4" y="214" fill="#fab387">1× 128ms     </text>
+<text x="851.6" y="214" fill="#94e2d5">40</text>
+<text x="868.4" y="214" fill="#89dceb">ms</text>
+<text x="952.4" y="214" fill="#f9e2af">294</text>
+<text x="977.6" y="214" fill="#fab387">ms</text>
+<text x="1053.2" y="214" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="214" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="214" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="214" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="234" fill="#6c7086">9   </text>
+<text x="53.6" y="234" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="234" fill="#89dceb">1</text>
+<text x="196.4" y="234" fill="#94e2d5">ms</text>
+<text x="288.8" y="234" fill="#94e2d5">22</text>
+<text x="305.6" y="234" fill="#89dceb">ms</text>
+<text x="398.0" y="234" fill="#94e2d5">47</text>
+<text x="414.8" y="234" fill="#89dceb">ms</text>
+<text x="524.0" y="234" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="234" fill="#94e2d5">62</text>
+<text x="658.4" y="234" fill="#89dceb">ms</text>
+<text x="742.4" y="234" fill="#fab387">1× 134ms     </text>
+<text x="851.6" y="234" fill="#94e2d5">40</text>
+<text x="868.4" y="234" fill="#89dceb">ms</text>
+<text x="952.4" y="234" fill="#f9e2af">321</text>
+<text x="977.6" y="234" fill="#fab387">ms</text>
+<text x="1053.2" y="234" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="234" fill="#f9e2af">85.2KB       </text>
+<text x="1254.8" y="234" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="234" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="254" fill="#6c7086">10  </text>
+<text x="53.6" y="254" fill="#b4befe">142.251.218.142 </text>
+<text x="188.0" y="254" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="254" fill="#94e2d5">25</text>
+<text x="305.6" y="254" fill="#89dceb">ms</text>
+<text x="398.0" y="254" fill="#94e2d5">47</text>
+<text x="414.8" y="254" fill="#89dceb">ms</text>
+<text x="524.0" y="254" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="254" fill="#94e2d5">35</text>
+<text x="658.4" y="254" fill="#89dceb">ms</text>
+<text x="742.4" y="254" fill="#fab387">1× 112ms     </text>
+<text x="851.6" y="254" fill="#94e2d5">45</text>
+<text x="868.4" y="254" fill="#89dceb">ms</text>
+<text x="952.4" y="254" fill="#f9e2af">277</text>
+<text x="977.6" y="254" fill="#fab387">ms</text>
+<text x="1053.2" y="254" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="254" fill="#f9e2af">85.4KB       </text>
+<text x="1254.8" y="254" fill="#94e2d5">h2     </text>
+<text x="1313.6" y="254" fill="#6c7086">(connected: 142.251.152.119)</text>
+<text x="20.0" y="294" fill="#89b4fa" font-weight="bold">TLS CERTIFICATE</text>
+<text x="20.0" y="314" fill="#89b4fa">  subject: </text>
+<text x="120.8" y="314" fill="#cdd6f4">CN = www.google.com</text>
+<text x="20.0" y="334" fill="#89b4fa">  issuer:  </text>
+<text x="120.8" y="334" fill="#cdd6f4">C = US, O = Google Trust Services, CN = WE2</text>
+<text x="20.0" y="354" fill="#89b4fa">  expires: </text>
+<text x="120.8" y="354" fill="#a6e3a1">Jan 26 08:29:36 2027 GMT  (58 days left)</text>
+<text x="20.0" y="374" fill="#89b4fa">  san:     </text>
+<text x="120.8" y="374" fill="#cdd6f4">DNS:www.google.com</text>
+<text x="20.0" y="414" fill="#a6e3a1" font-weight="bold">ASSERTIONS: PASSED (10 runs)</text>
+<text x="20.0" y="454" fill="#a6e3a1">$</text>
+<text x="28.4" y="454" fill="#cdd6f4"> ./check-endpoint.py -c 20 --stats https://www.nfl.com</text>
+<text x="20.0" y="474" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="474" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="474" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="474" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="474" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="474" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="474" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="474" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="474" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="474" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="474" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="474" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="474" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="494" fill="#6c7086">1   </text>
+<text x="53.6" y="494" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="494" fill="#89dceb">2</text>
+<text x="196.4" y="494" fill="#94e2d5">ms</text>
+<text x="288.8" y="494" fill="#94e2d5">15</text>
+<text x="305.6" y="494" fill="#89dceb">ms</text>
+<text x="398.0" y="494" fill="#94e2d5">31</text>
+<text x="414.8" y="494" fill="#89dceb">ms</text>
+<text x="524.0" y="494" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="494" fill="#94e2d5">45</text>
+<text x="658.4" y="494" fill="#89dceb">ms</text>
+<text x="742.4" y="494" fill="#6c7086">n/a          </text>
+<text x="851.6" y="494" fill="#fab387" font-weight="bold">1.69</text>
+<text x="885.2" y="494" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="494" fill="#fab387" font-weight="bold">1.78</text>
+<text x="986.0" y="494" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="494" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="494" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="494" fill="#94e2d5">h2     </text>
+<text x="20.0" y="514" fill="#6c7086">2   </text>
+<text x="53.6" y="514" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="514" fill="#89dceb">1</text>
+<text x="196.4" y="514" fill="#94e2d5">ms</text>
+<text x="288.8" y="514" fill="#94e2d5">16</text>
+<text x="305.6" y="514" fill="#89dceb">ms</text>
+<text x="398.0" y="514" fill="#94e2d5">34</text>
+<text x="414.8" y="514" fill="#89dceb">ms</text>
+<text x="524.0" y="514" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="514" fill="#94e2d5">30</text>
+<text x="658.4" y="514" fill="#89dceb">ms</text>
+<text x="742.4" y="514" fill="#6c7086">n/a          </text>
+<text x="851.6" y="514" fill="#fab387" font-weight="bold">1.50</text>
+<text x="885.2" y="514" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="514" fill="#fab387" font-weight="bold">1.58</text>
+<text x="986.0" y="514" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="514" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="514" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="514" fill="#94e2d5">h2     </text>
+<text x="20.0" y="534" fill="#6c7086">3   </text>
+<text x="53.6" y="534" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="534" fill="#89dceb">1</text>
+<text x="196.4" y="534" fill="#94e2d5">ms</text>
+<text x="288.8" y="534" fill="#94e2d5">23</text>
+<text x="305.6" y="534" fill="#89dceb">ms</text>
+<text x="398.0" y="534" fill="#94e2d5">36</text>
+<text x="414.8" y="534" fill="#89dceb">ms</text>
+<text x="524.0" y="534" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="534" fill="#94e2d5">28</text>
+<text x="658.4" y="534" fill="#89dceb">ms</text>
+<text x="742.4" y="534" fill="#6c7086">n/a          </text>
+<text x="851.6" y="534" fill="#fab387" font-weight="bold">1.53</text>
+<text x="885.2" y="534" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="534" fill="#fab387" font-weight="bold">1.61</text>
+<text x="986.0" y="534" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="534" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="534" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="534" fill="#94e2d5">h2     </text>
+<text x="20.0" y="554" fill="#6c7086">4   </text>
+<text x="53.6" y="554" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="554" fill="#89dceb">1</text>
+<text x="196.4" y="554" fill="#94e2d5">ms</text>
+<text x="288.8" y="554" fill="#94e2d5">15</text>
+<text x="305.6" y="554" fill="#89dceb">ms</text>
+<text x="398.0" y="554" fill="#94e2d5">61</text>
+<text x="414.8" y="554" fill="#89dceb">ms</text>
+<text x="524.0" y="554" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="554" fill="#94e2d5">18</text>
+<text x="658.4" y="554" fill="#89dceb">ms</text>
+<text x="742.4" y="554" fill="#6c7086">n/a          </text>
+<text x="851.6" y="554" fill="#fab387" font-weight="bold">1.35</text>
+<text x="885.2" y="554" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="554" fill="#fab387" font-weight="bold">1.44</text>
+<text x="986.0" y="554" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="554" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="554" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="554" fill="#94e2d5">h2     </text>
+<text x="20.0" y="574" fill="#6c7086">5   </text>
+<text x="53.6" y="574" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="574" fill="#89dceb">1</text>
+<text x="196.4" y="574" fill="#94e2d5">ms</text>
+<text x="288.8" y="574" fill="#94e2d5">16</text>
+<text x="305.6" y="574" fill="#89dceb">ms</text>
+<text x="398.0" y="574" fill="#94e2d5">32</text>
+<text x="414.8" y="574" fill="#89dceb">ms</text>
+<text x="524.0" y="574" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="574" fill="#94e2d5">35</text>
+<text x="658.4" y="574" fill="#89dceb">ms</text>
+<text x="742.4" y="574" fill="#6c7086">n/a          </text>
+<text x="851.6" y="574" fill="#fab387" font-weight="bold">1.17</text>
+<text x="885.2" y="574" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="574" fill="#fab387" font-weight="bold">1.25</text>
+<text x="986.0" y="574" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="574" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="574" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="574" fill="#94e2d5">h2     </text>
+<text x="20.0" y="594" fill="#6c7086">6   </text>
+<text x="53.6" y="594" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="594" fill="#89dceb">2</text>
+<text x="196.4" y="594" fill="#94e2d5">ms</text>
+<text x="288.8" y="594" fill="#94e2d5">19</text>
+<text x="305.6" y="594" fill="#89dceb">ms</text>
+<text x="398.0" y="594" fill="#94e2d5">36</text>
+<text x="414.8" y="594" fill="#89dceb">ms</text>
+<text x="524.0" y="594" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="594" fill="#94e2d5">22</text>
+<text x="658.4" y="594" fill="#89dceb">ms</text>
+<text x="742.4" y="594" fill="#6c7086">n/a          </text>
+<text x="851.6" y="594" fill="#fab387" font-weight="bold">1.40</text>
+<text x="885.2" y="594" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="594" fill="#fab387" font-weight="bold">1.47</text>
+<text x="986.0" y="594" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="594" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="594" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="594" fill="#94e2d5">h2     </text>
+<text x="20.0" y="614" fill="#6c7086">7   </text>
+<text x="53.6" y="614" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="614" fill="#89dceb">1</text>
+<text x="196.4" y="614" fill="#94e2d5">ms</text>
+<text x="288.8" y="614" fill="#94e2d5">13</text>
+<text x="305.6" y="614" fill="#89dceb">ms</text>
+<text x="398.0" y="614" fill="#94e2d5">28</text>
+<text x="414.8" y="614" fill="#89dceb">ms</text>
+<text x="524.0" y="614" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="614" fill="#94e2d5">30</text>
+<text x="658.4" y="614" fill="#89dceb">ms</text>
+<text x="742.4" y="614" fill="#6c7086">n/a          </text>
+<text x="851.6" y="614" fill="#fab387" font-weight="bold">1.43</text>
+<text x="885.2" y="614" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="614" fill="#fab387" font-weight="bold">1.50</text>
+<text x="986.0" y="614" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="614" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="614" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="614" fill="#94e2d5">h2     </text>
+<text x="20.0" y="634" fill="#6c7086">8   </text>
+<text x="53.6" y="634" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="634" fill="#89dceb">2</text>
+<text x="196.4" y="634" fill="#94e2d5">ms</text>
+<text x="288.8" y="634" fill="#94e2d5">18</text>
+<text x="305.6" y="634" fill="#89dceb">ms</text>
+<text x="398.0" y="634" fill="#94e2d5">40</text>
+<text x="414.8" y="634" fill="#89dceb">ms</text>
+<text x="524.0" y="634" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="634" fill="#94e2d5">31</text>
+<text x="658.4" y="634" fill="#89dceb">ms</text>
+<text x="742.4" y="634" fill="#6c7086">n/a          </text>
+<text x="851.6" y="634" fill="#fab387" font-weight="bold">1.47</text>
+<text x="885.2" y="634" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="634" fill="#fab387" font-weight="bold">1.56</text>
+<text x="986.0" y="634" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="634" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="634" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="634" fill="#94e2d5">h2     </text>
+<text x="20.0" y="654" fill="#6c7086">9   </text>
+<text x="53.6" y="654" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="654" fill="#89dceb">1</text>
+<text x="196.4" y="654" fill="#94e2d5">ms</text>
+<text x="288.8" y="654" fill="#94e2d5">16</text>
+<text x="305.6" y="654" fill="#89dceb">ms</text>
+<text x="398.0" y="654" fill="#94e2d5">40</text>
+<text x="414.8" y="654" fill="#89dceb">ms</text>
+<text x="524.0" y="654" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="654" fill="#94e2d5">33</text>
+<text x="658.4" y="654" fill="#89dceb">ms</text>
+<text x="742.4" y="654" fill="#6c7086">n/a          </text>
+<text x="851.6" y="654" fill="#fab387" font-weight="bold">1.40</text>
+<text x="885.2" y="654" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="654" fill="#fab387" font-weight="bold">1.49</text>
+<text x="986.0" y="654" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="654" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="654" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="654" fill="#94e2d5">h2     </text>
+<text x="20.0" y="674" fill="#6c7086">10  </text>
+<text x="53.6" y="674" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="674" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="674" fill="#94e2d5">22</text>
+<text x="305.6" y="674" fill="#89dceb">ms</text>
+<text x="398.0" y="674" fill="#94e2d5">30</text>
+<text x="414.8" y="674" fill="#89dceb">ms</text>
+<text x="524.0" y="674" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="674" fill="#94e2d5">26</text>
+<text x="658.4" y="674" fill="#89dceb">ms</text>
+<text x="742.4" y="674" fill="#6c7086">n/a          </text>
+<text x="851.6" y="674" fill="#fab387" font-weight="bold">1.52</text>
+<text x="885.2" y="674" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="674" fill="#fab387" font-weight="bold">1.60</text>
+<text x="986.0" y="674" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="674" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="674" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="674" fill="#94e2d5">h2     </text>
+<text x="20.0" y="694" fill="#6c7086">11  </text>
+<text x="53.6" y="694" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="694" fill="#89dceb">2</text>
+<text x="196.4" y="694" fill="#94e2d5">ms</text>
+<text x="288.8" y="694" fill="#94e2d5">20</text>
+<text x="305.6" y="694" fill="#89dceb">ms</text>
+<text x="398.0" y="694" fill="#94e2d5">44</text>
+<text x="414.8" y="694" fill="#89dceb">ms</text>
+<text x="524.0" y="694" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="694" fill="#94e2d5">39</text>
+<text x="658.4" y="694" fill="#89dceb">ms</text>
+<text x="742.4" y="694" fill="#6c7086">n/a          </text>
+<text x="851.6" y="694" fill="#fab387" font-weight="bold">1.47</text>
+<text x="885.2" y="694" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="694" fill="#fab387" font-weight="bold">1.58</text>
+<text x="986.0" y="694" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="694" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="694" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="694" fill="#94e2d5">h2     </text>
+<text x="20.0" y="714" fill="#6c7086">12  </text>
+<text x="53.6" y="714" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="714" fill="#89dceb">1</text>
+<text x="196.4" y="714" fill="#94e2d5">ms</text>
+<text x="288.8" y="714" fill="#94e2d5">23</text>
+<text x="305.6" y="714" fill="#89dceb">ms</text>
+<text x="398.0" y="714" fill="#94e2d5">30</text>
+<text x="414.8" y="714" fill="#89dceb">ms</text>
+<text x="524.0" y="714" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="714" fill="#94e2d5">55</text>
+<text x="658.4" y="714" fill="#89dceb">ms</text>
+<text x="742.4" y="714" fill="#6c7086">n/a          </text>
+<text x="851.6" y="714" fill="#fab387" font-weight="bold">1.46</text>
+<text x="885.2" y="714" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="714" fill="#fab387" font-weight="bold">1.57</text>
+<text x="986.0" y="714" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="714" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="714" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="714" fill="#94e2d5">h2     </text>
+<text x="20.0" y="734" fill="#6c7086">13  </text>
+<text x="53.6" y="734" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="734" fill="#89dceb">1</text>
+<text x="196.4" y="734" fill="#94e2d5">ms</text>
+<text x="288.8" y="734" fill="#94e2d5">17</text>
+<text x="305.6" y="734" fill="#89dceb">ms</text>
+<text x="398.0" y="734" fill="#94e2d5">43</text>
+<text x="414.8" y="734" fill="#89dceb">ms</text>
+<text x="524.0" y="734" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="734" fill="#94e2d5">26</text>
+<text x="658.4" y="734" fill="#89dceb">ms</text>
+<text x="742.4" y="734" fill="#6c7086">n/a          </text>
+<text x="851.6" y="734" fill="#fab387" font-weight="bold">1.46</text>
+<text x="885.2" y="734" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="734" fill="#fab387" font-weight="bold">1.55</text>
+<text x="986.0" y="734" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="734" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="734" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="734" fill="#94e2d5">h2     </text>
+<text x="20.0" y="754" fill="#6c7086">14  </text>
+<text x="53.6" y="754" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="754" fill="#89dceb">2</text>
+<text x="196.4" y="754" fill="#94e2d5">ms</text>
+<text x="288.8" y="754" fill="#94e2d5">20</text>
+<text x="305.6" y="754" fill="#89dceb">ms</text>
+<text x="398.0" y="754" fill="#94e2d5">32</text>
+<text x="414.8" y="754" fill="#89dceb">ms</text>
+<text x="524.0" y="754" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="754" fill="#94e2d5">30</text>
+<text x="658.4" y="754" fill="#89dceb">ms</text>
+<text x="742.4" y="754" fill="#6c7086">n/a          </text>
+<text x="851.6" y="754" fill="#fab387" font-weight="bold">1.12</text>
+<text x="885.2" y="754" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="754" fill="#fab387" font-weight="bold">1.20</text>
+<text x="986.0" y="754" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="754" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="754" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="754" fill="#94e2d5">h2     </text>
+<text x="20.0" y="774" fill="#6c7086">15  </text>
+<text x="53.6" y="774" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="774" fill="#89dceb">1</text>
+<text x="196.4" y="774" fill="#94e2d5">ms</text>
+<text x="288.8" y="774" fill="#94e2d5">26</text>
+<text x="305.6" y="774" fill="#89dceb">ms</text>
+<text x="398.0" y="774" fill="#94e2d5">32</text>
+<text x="414.8" y="774" fill="#89dceb">ms</text>
+<text x="524.0" y="774" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="774" fill="#94e2d5">38</text>
+<text x="658.4" y="774" fill="#89dceb">ms</text>
+<text x="742.4" y="774" fill="#6c7086">n/a          </text>
+<text x="851.6" y="774" fill="#fab387" font-weight="bold">1.19</text>
+<text x="885.2" y="774" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="774" fill="#fab387" font-weight="bold">1.28</text>
+<text x="986.0" y="774" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="774" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="774" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="774" fill="#94e2d5">h2     </text>
+<text x="20.0" y="794" fill="#6c7086">16  </text>
+<text x="53.6" y="794" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="794" fill="#89dceb">1</text>
+<text x="196.4" y="794" fill="#94e2d5">ms</text>
+<text x="288.8" y="794" fill="#94e2d5">17</text>
+<text x="305.6" y="794" fill="#89dceb">ms</text>
+<text x="398.0" y="794" fill="#94e2d5">37</text>
+<text x="414.8" y="794" fill="#89dceb">ms</text>
+<text x="524.0" y="794" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="794" fill="#94e2d5">34</text>
+<text x="658.4" y="794" fill="#89dceb">ms</text>
+<text x="742.4" y="794" fill="#6c7086">n/a          </text>
+<text x="851.6" y="794" fill="#fab387" font-weight="bold">1.36</text>
+<text x="885.2" y="794" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="794" fill="#fab387" font-weight="bold">1.45</text>
+<text x="986.0" y="794" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="794" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="794" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="794" fill="#94e2d5">h2     </text>
+<text x="20.0" y="814" fill="#6c7086">17  </text>
+<text x="53.6" y="814" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="814" fill="#89dceb">1</text>
+<text x="196.4" y="814" fill="#94e2d5">ms</text>
+<text x="288.8" y="814" fill="#94e2d5">14</text>
+<text x="305.6" y="814" fill="#89dceb">ms</text>
+<text x="398.0" y="814" fill="#94e2d5">34</text>
+<text x="414.8" y="814" fill="#89dceb">ms</text>
+<text x="524.0" y="814" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="814" fill="#94e2d5">39</text>
+<text x="658.4" y="814" fill="#89dceb">ms</text>
+<text x="742.4" y="814" fill="#6c7086">n/a          </text>
+<text x="851.6" y="814" fill="#fab387" font-weight="bold">1.45</text>
+<text x="885.2" y="814" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="814" fill="#fab387" font-weight="bold">1.54</text>
+<text x="986.0" y="814" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="814" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="814" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="814" fill="#94e2d5">h2     </text>
+<text x="20.0" y="834" fill="#6c7086">18  </text>
+<text x="53.6" y="834" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="834" fill="#89dceb">1</text>
+<text x="196.4" y="834" fill="#94e2d5">ms</text>
+<text x="288.8" y="834" fill="#94e2d5">20</text>
+<text x="305.6" y="834" fill="#89dceb">ms</text>
+<text x="398.0" y="834" fill="#94e2d5">31</text>
+<text x="414.8" y="834" fill="#89dceb">ms</text>
+<text x="524.0" y="834" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="834" fill="#94e2d5">37</text>
+<text x="658.4" y="834" fill="#89dceb">ms</text>
+<text x="742.4" y="834" fill="#6c7086">n/a          </text>
+<text x="851.6" y="834" fill="#fab387" font-weight="bold">1.33</text>
+<text x="885.2" y="834" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="834" fill="#fab387" font-weight="bold">1.42</text>
+<text x="986.0" y="834" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="834" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="834" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="834" fill="#94e2d5">h2     </text>
+<text x="20.0" y="854" fill="#6c7086">19  </text>
+<text x="53.6" y="854" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="854" fill="#89dceb">2</text>
+<text x="196.4" y="854" fill="#94e2d5">ms</text>
+<text x="288.8" y="854" fill="#94e2d5">16</text>
+<text x="305.6" y="854" fill="#89dceb">ms</text>
+<text x="398.0" y="854" fill="#94e2d5">42</text>
+<text x="414.8" y="854" fill="#89dceb">ms</text>
+<text x="524.0" y="854" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="854" fill="#94e2d5">24</text>
+<text x="658.4" y="854" fill="#89dceb">ms</text>
+<text x="742.4" y="854" fill="#6c7086">n/a          </text>
+<text x="851.6" y="854" fill="#fab387" font-weight="bold">1.51</text>
+<text x="885.2" y="854" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="854" fill="#fab387" font-weight="bold">1.59</text>
+<text x="986.0" y="854" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="854" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="854" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="854" fill="#94e2d5">h2     </text>
+<text x="20.0" y="874" fill="#6c7086">20  </text>
+<text x="53.6" y="874" fill="#b4befe">151.101.201.55  </text>
+<text x="188.0" y="874" fill="#89dceb">1</text>
+<text x="196.4" y="874" fill="#94e2d5">ms</text>
+<text x="288.8" y="874" fill="#94e2d5">21</text>
+<text x="305.6" y="874" fill="#89dceb">ms</text>
+<text x="398.0" y="874" fill="#94e2d5">39</text>
+<text x="414.8" y="874" fill="#89dceb">ms</text>
+<text x="524.0" y="874" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="874" fill="#94e2d5">31</text>
+<text x="658.4" y="874" fill="#89dceb">ms</text>
+<text x="742.4" y="874" fill="#6c7086">n/a          </text>
+<text x="851.6" y="874" fill="#fab387" font-weight="bold">1.33</text>
+<text x="885.2" y="874" fill="#f9e2af" font-weight="bold">s</text>
+<text x="952.4" y="874" fill="#fab387" font-weight="bold">1.43</text>
+<text x="986.0" y="874" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1053.2" y="874" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="874" fill="#fab387" font-weight="bold">4.5MB        </text>
+<text x="1254.8" y="874" fill="#94e2d5">h2     </text>
+<text x="20.0" y="914" fill="#89b4fa" font-weight="bold">SUMMARY  (20 ok, 0 failed)</text>
+<text x="20.0" y="934" fill="#89b4fa" font-weight="bold">PHASE               min      p50      p90      p95      p99      max     mean    stdev</text>
+<text x="20.0" y="954" fill="#a6adc8">DNS           </text>
+<text x="179.6" y="954" fill="#6c7086">&lt;1ms</text>
+<text x="263.6" y="954" fill="#89dceb">1</text>
+<text x="272.0" y="954" fill="#94e2d5">ms</text>
+<text x="339.2" y="954" fill="#89dceb">2</text>
+<text x="347.6" y="954" fill="#94e2d5">ms</text>
+<text x="414.8" y="954" fill="#89dceb">2</text>
+<text x="423.2" y="954" fill="#94e2d5">ms</text>
+<text x="490.4" y="954" fill="#89dceb">2</text>
+<text x="498.8" y="954" fill="#94e2d5">ms</text>
+<text x="566.0" y="954" fill="#89dceb">2</text>
+<text x="574.4" y="954" fill="#94e2d5">ms</text>
+<text x="641.6" y="954" fill="#89dceb">1</text>
+<text x="650.0" y="954" fill="#94e2d5">ms</text>
+<text x="708.8" y="954" fill="#6c7086">&lt;1ms</text>
+<text x="20.0" y="974" fill="#a6adc8">TCP_CONNECT   </text>
+<text x="179.6" y="974" fill="#94e2d5">13</text>
+<text x="196.4" y="974" fill="#89dceb">ms</text>
+<text x="255.2" y="974" fill="#94e2d5">17</text>
+<text x="272.0" y="974" fill="#89dceb">ms</text>
+<text x="330.8" y="974" fill="#94e2d5">23</text>
+<text x="347.6" y="974" fill="#89dceb">ms</text>
+<text x="406.4" y="974" fill="#94e2d5">23</text>
+<text x="423.2" y="974" fill="#89dceb">ms</text>
+<text x="482.0" y="974" fill="#94e2d5">26</text>
+<text x="498.8" y="974" fill="#89dceb">ms</text>
+<text x="557.6" y="974" fill="#94e2d5">26</text>
+<text x="574.4" y="974" fill="#89dceb">ms</text>
+<text x="633.2" y="974" fill="#94e2d5">18</text>
+<text x="650.0" y="974" fill="#89dceb">ms</text>
+<text x="717.2" y="974" fill="#89dceb">3</text>
+<text x="725.6" y="974" fill="#94e2d5">ms</text>
+<text x="20.0" y="994" fill="#a6adc8">TLS_HANDSHAKE </text>
+<text x="179.6" y="994" fill="#94e2d5">28</text>
+<text x="196.4" y="994" fill="#89dceb">ms</text>
+<text x="255.2" y="994" fill="#94e2d5">34</text>
+<text x="272.0" y="994" fill="#89dceb">ms</text>
+<text x="330.8" y="994" fill="#94e2d5">43</text>
+<text x="347.6" y="994" fill="#89dceb">ms</text>
+<text x="406.4" y="994" fill="#94e2d5">44</text>
+<text x="423.2" y="994" fill="#89dceb">ms</text>
+<text x="482.0" y="994" fill="#94e2d5">61</text>
+<text x="498.8" y="994" fill="#89dceb">ms</text>
+<text x="557.6" y="994" fill="#94e2d5">61</text>
+<text x="574.4" y="994" fill="#89dceb">ms</text>
+<text x="633.2" y="994" fill="#94e2d5">36</text>
+<text x="650.0" y="994" fill="#89dceb">ms</text>
+<text x="717.2" y="994" fill="#89dceb">7</text>
+<text x="725.6" y="994" fill="#94e2d5">ms</text>
+<text x="20.0" y="1014" fill="#a6adc8">PRE-TRANSFER  </text>
+<text x="179.6" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="255.2" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="330.8" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="406.4" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="482.0" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="557.6" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="633.2" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="708.8" y="1014" fill="#6c7086">&lt;1ms</text>
+<text x="20.0" y="1034" fill="#a6adc8">1ST_BYTE      </text>
+<text x="179.6" y="1034" fill="#94e2d5">18</text>
+<text x="196.4" y="1034" fill="#89dceb">ms</text>
+<text x="255.2" y="1034" fill="#94e2d5">31</text>
+<text x="272.0" y="1034" fill="#89dceb">ms</text>
+<text x="330.8" y="1034" fill="#94e2d5">39</text>
+<text x="347.6" y="1034" fill="#89dceb">ms</text>
+<text x="406.4" y="1034" fill="#94e2d5">45</text>
+<text x="423.2" y="1034" fill="#89dceb">ms</text>
+<text x="482.0" y="1034" fill="#94e2d5">55</text>
+<text x="498.8" y="1034" fill="#89dceb">ms</text>
+<text x="557.6" y="1034" fill="#94e2d5">55</text>
+<text x="574.4" y="1034" fill="#89dceb">ms</text>
+<text x="633.2" y="1034" fill="#94e2d5">32</text>
+<text x="650.0" y="1034" fill="#89dceb">ms</text>
+<text x="717.2" y="1034" fill="#89dceb">8</text>
+<text x="725.6" y="1034" fill="#94e2d5">ms</text>
+<text x="20.0" y="1054" fill="#a6adc8">BODY_DL       </text>
+<text x="171.2" y="1054" fill="#fab387" font-weight="bold">1.12</text>
+<text x="204.8" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="246.8" y="1054" fill="#fab387" font-weight="bold">1.43</text>
+<text x="280.4" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="322.4" y="1054" fill="#fab387" font-weight="bold">1.52</text>
+<text x="356.0" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="398.0" y="1054" fill="#fab387" font-weight="bold">1.53</text>
+<text x="431.6" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="473.6" y="1054" fill="#fab387" font-weight="bold">1.69</text>
+<text x="507.2" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="549.2" y="1054" fill="#fab387" font-weight="bold">1.69</text>
+<text x="582.8" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="624.8" y="1054" fill="#fab387" font-weight="bold">1.41</text>
+<text x="658.4" y="1054" fill="#f9e2af" font-weight="bold">s</text>
+<text x="700.4" y="1054" fill="#f9e2af">132</text>
+<text x="725.6" y="1054" fill="#fab387">ms</text>
+<text x="20.0" y="1074" fill="#a6adc8">TOTAL_TIME    </text>
+<text x="171.2" y="1074" fill="#fab387" font-weight="bold">1.20</text>
+<text x="204.8" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="246.8" y="1074" fill="#fab387" font-weight="bold">1.50</text>
+<text x="280.4" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="322.4" y="1074" fill="#fab387" font-weight="bold">1.60</text>
+<text x="356.0" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="398.0" y="1074" fill="#fab387" font-weight="bold">1.61</text>
+<text x="431.6" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="473.6" y="1074" fill="#fab387" font-weight="bold">1.78</text>
+<text x="507.2" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="549.2" y="1074" fill="#fab387" font-weight="bold">1.78</text>
+<text x="582.8" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="624.8" y="1074" fill="#fab387" font-weight="bold">1.49</text>
+<text x="658.4" y="1074" fill="#f9e2af" font-weight="bold">s</text>
+<text x="700.4" y="1074" fill="#f9e2af">133</text>
+<text x="725.6" y="1074" fill="#fab387">ms</text>
+<text x="20.0" y="1094" fill="#a6adc8">TOTAL_BYTES   </text>
+<text x="171.2" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="246.8" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="322.4" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="398.0" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="473.6" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="549.2" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="624.8" y="1094" fill="#fab387" font-weight="bold">4.5MB</text>
+<text x="708.8" y="1094" fill="#a6e3a1">299B</text>
+</g>
+</svg>

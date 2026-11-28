@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1384" height="720" viewBox="0 0 1384 720">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> bat curl-timings.sh</text>
+<text x="20.0" y="54" fill="#7f849c">─────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="62.0" y="74" fill="#7f849c">│ </text>
+<text x="78.8" y="74" fill="#cdd6f4">File: </text>
+<text x="129.2" y="74" fill="#cdd6f4" font-weight="bold">curl-timings.sh</text>
+<text x="20.0" y="94" fill="#7f849c">─────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="20.0" y="114" fill="#7f849c">   1</text>
+<text x="62.0" y="114" fill="#7f849c">│</text>
+<text x="78.8" y="114" fill="#6c7086">#</text>
+<text x="87.2" y="114" fill="#6c7086">!/bin/bash</text>
+<text x="20.0" y="134" fill="#7f849c">   2</text>
+<text x="62.0" y="134" fill="#7f849c">│</text>
+<text x="20.0" y="154" fill="#7f849c">   3</text>
+<text x="62.0" y="154" fill="#7f849c">│</text>
+<text x="78.8" y="154" fill="#cdd6f4">COUNT</text>
+<text x="120.8" y="154" fill="#94e2d5">=</text>
+<text x="129.2" y="154" fill="#a6e3a1">&#x27;</text>
+<text x="137.6" y="154" fill="#a6e3a1">10</text>
+<text x="154.4" y="154" fill="#a6e3a1">&#x27;</text>
+<text x="20.0" y="174" fill="#7f849c">   4</text>
+<text x="62.0" y="174" fill="#7f849c">│</text>
+<text x="78.8" y="174" fill="#cdd6f4">URL</text>
+<text x="104.0" y="174" fill="#94e2d5">=</text>
+<text x="112.4" y="174" fill="#a6e3a1">&#x27;</text>
+<text x="120.8" y="174" fill="#a6e3a1">https://www.google.com</text>
+<text x="305.6" y="174" fill="#a6e3a1">&#x27;</text>
+<text x="20.0" y="194" fill="#7f849c">   5</text>
+<text x="62.0" y="194" fill="#7f849c">│</text>
+<text x="20.0" y="214" fill="#7f849c">   6</text>
+<text x="62.0" y="214" fill="#7f849c">│</text>
+<text x="78.8" y="214" fill="#cba6f7">function</text>
+<text x="154.4" y="214" fill="#89b4fa">get_timings</text>
+<text x="255.2" y="214" fill="#9399b2">{</text>
+<text x="20.0" y="234" fill="#7f849c">   7</text>
+<text x="62.0" y="234" fill="#7f849c">│</text>
+<text x="112.4" y="234" fill="#89b4fa">echo</text>
+<text x="154.4" y="234" fill="#a6e3a1">&quot;</text>
+<text x="162.8" y="234" fill="#a6e3a1"># IP_ADDRESS DNS CONNECT TLS TTFB TOTAL_TIME CODE TOTAL_BYTES</text>
+<text x="675.2" y="234" fill="#a6e3a1">&quot;</text>
+<text x="20.0" y="254" fill="#7f849c">   8</text>
+<text x="62.0" y="254" fill="#7f849c">│</text>
+<text x="112.4" y="254" fill="#cba6f7">for</text>
+<text x="137.6" y="254" fill="#cdd6f4"> i </text>
+<text x="162.8" y="254" fill="#cba6f7">in</text>
+<text x="188.0" y="254" fill="#cdd6f4">$</text>
+<text x="196.4" y="254" fill="#9399b2">(</text>
+<text x="204.8" y="254" fill="#89b4fa">seq</text>
+<text x="230.0" y="254" fill="#cdd6f4"> 1 </text>
+<text x="255.2" y="254" fill="#f38ba8">$</text>
+<text x="263.6" y="254" fill="#9399b2">{</text>
+<text x="272.0" y="254" fill="#cdd6f4">COUNT</text>
+<text x="314.0" y="254" fill="#9399b2">}</text>
+<text x="322.4" y="254" fill="#9399b2">)</text>
+<text x="330.8" y="254" fill="#94e2d5">;</text>
+<text x="347.6" y="254" fill="#cba6f7">do</text>
+<text x="20.0" y="274" fill="#7f849c">   9</text>
+<text x="62.0" y="274" fill="#7f849c">│</text>
+<text x="146.0" y="274" fill="#89b4fa">echo</text>
+<text x="188.0" y="274" fill="#9399b2">-</text>
+<text x="196.4" y="274" fill="#eba0ac">e</text>
+<text x="213.2" y="274" fill="#a6e3a1">&quot;</text>
+<text x="221.6" y="274" fill="#f38ba8">$</text>
+<text x="230.0" y="274" fill="#9399b2">{</text>
+<text x="238.4" y="274" fill="#cdd6f4">i</text>
+<text x="246.8" y="274" fill="#9399b2">}</text>
+<text x="255.2" y="274" fill="#a6e3a1"> \c</text>
+<text x="280.4" y="274" fill="#a6e3a1">&quot;</text>
+<text x="20.0" y="294" fill="#7f849c">  10</text>
+<text x="62.0" y="294" fill="#7f849c">│</text>
+<text x="146.0" y="294" fill="#89b4fa">curl</text>
+<text x="179.6" y="294" fill="#9399b2"> -</text>
+<text x="196.4" y="294" fill="#eba0ac">o</text>
+<text x="204.8" y="294" fill="#cdd6f4"> /dev/null</text>
+<text x="288.8" y="294" fill="#9399b2"> -</text>
+<text x="305.6" y="294" fill="#eba0ac">4</text>
+<text x="314.0" y="294" fill="#9399b2"> -</text>
+<text x="330.8" y="294" fill="#eba0ac">s</text>
+<text x="339.2" y="294" fill="#9399b2"> -</text>
+<text x="356.0" y="294" fill="#eba0ac">w</text>
+<text x="372.8" y="294" fill="#9399b2">\</text>
+<text x="20.0" y="314" fill="#7f849c">  11</text>
+<text x="62.0" y="314" fill="#7f849c">│</text>
+<text x="179.6" y="314" fill="#a6e3a1">&#x27;</text>
+<text x="188.0" y="314" fill="#a6e3a1">%{remote_ip} %{time_namelookup} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total} %{http_code} %{size_download}\n</text>
+<text x="1313.6" y="314" fill="#a6e3a1">&#x27;</text>
+<text x="1330.4" y="314" fill="#9399b2">\</text>
+<text x="20.0" y="334" fill="#7f849c">  12</text>
+<text x="62.0" y="334" fill="#7f849c">│</text>
+<text x="179.6" y="334" fill="#f38ba8">$</text>
+<text x="188.0" y="334" fill="#9399b2">{</text>
+<text x="196.4" y="334" fill="#cdd6f4">URL</text>
+<text x="221.6" y="334" fill="#9399b2">}</text>
+<text x="20.0" y="354" fill="#7f849c">  13</text>
+<text x="62.0" y="354" fill="#7f849c">│</text>
+<text x="112.4" y="354" fill="#cba6f7">done</text>
+<text x="20.0" y="374" fill="#7f849c">  14</text>
+<text x="62.0" y="374" fill="#7f849c">│</text>
+<text x="78.8" y="374" fill="#9399b2">}</text>
+<text x="20.0" y="394" fill="#7f849c">  15</text>
+<text x="62.0" y="394" fill="#7f849c">│</text>
+<text x="20.0" y="414" fill="#7f849c">  16</text>
+<text x="62.0" y="414" fill="#7f849c">│</text>
+<text x="78.8" y="414" fill="#89b4fa">get_timings</text>
+<text x="179.6" y="414" fill="#94e2d5">|</text>
+<text x="196.4" y="414" fill="#89b4fa">column</text>
+<text x="246.8" y="414" fill="#9399b2"> -</text>
+<text x="263.6" y="414" fill="#eba0ac">t</text>
+<text x="20.0" y="434" fill="#7f849c">─────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="20.0" y="474" fill="#a6e3a1">$</text>
+<text x="28.4" y="474" fill="#cdd6f4"> ./curl-timings.sh</text>
+<text x="20.0" y="494" fill="#cdd6f4">#   IP_ADDRESS       DNS       CONNECT   TLS       TTFB      TOTAL_TIME  CODE  TOTAL_BYTES</text>
+<text x="20.0" y="514" fill="#cdd6f4">1   142.251.154.119  0.002283  0.016397  0.057422  0.127236  0.163772    200   87348</text>
+<text x="20.0" y="534" fill="#cdd6f4">2   142.251.154.119  0.001885  0.034923  0.080094  0.153709  0.199636    200   87432</text>
+<text x="20.0" y="554" fill="#cdd6f4">3   142.251.154.119  0.003645  0.020251  0.070167  0.141858  0.182894    200   87438</text>
+<text x="20.0" y="574" fill="#cdd6f4">4   142.251.154.119  0.002475  0.015781  0.068814  0.178895  0.217235    200   87544</text>
+<text x="20.0" y="594" fill="#cdd6f4">5   142.251.154.119  0.002104  0.019524  0.058016  0.128878  0.178524    200   87198</text>
+<text x="20.0" y="614" fill="#cdd6f4">6   142.251.154.119  0.002099  0.020765  0.060173  0.131909  0.168169    200   87214</text>
+<text x="20.0" y="634" fill="#cdd6f4">7   142.251.154.119  0.001967  0.019301  0.063371  0.134374  0.184440    200   87293</text>
+<text x="20.0" y="654" fill="#cdd6f4">8   142.251.154.119  0.001871  0.029330  0.071650  0.143138  0.175776    200   87373</text>
+<text x="20.0" y="674" fill="#cdd6f4">9   142.251.154.119  0.001972  0.017192  0.059912  0.126062  0.168545    200   87401</text>
+<text x="20.0" y="694" fill="#cdd6f4">10  142.251.154.119  0.002211  0.024120  0.070976  0.141206  0.184252    200   87230</text>
+</g>
+</svg>
