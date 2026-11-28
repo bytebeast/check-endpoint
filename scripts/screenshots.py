@@ -5,7 +5,7 @@
 
 Probes live sites, so the numbers change on every run. Writes an SVG and a 2x PNG
 per screenshot. Needs network, `bat` and `rsvg-convert` (brew install bat librsvg).
-The Groq streaming example is skipped unless GROQ_API_KEY is set. Run it outside
+The Claude streaming example is skipped unless ANTHROPIC_API_KEY is set. Run it outside
 any sandbox or local proxy, or every row shows the proxy (IP "-", "<1ms" DNS/TCP).
 """
 
@@ -55,8 +55,8 @@ function get_timings {
 get_timings | column -t
 """
 
-GROQ_BODY = (
-    '{"model": "llama-3.3-70b-versatile", "stream": true, "messages": '
+CLAUDE_BODY = (
+    '{"model": "claude-opus-5-5", "max_tokens": 1024, "stream": true, "messages": '
     '[{"role": "user", "content": "Count slowly from 1 to 100."}]}'
 )
 
@@ -207,23 +207,25 @@ def sample_output() -> list[str]:
         ce_block("-c", "10", "https://www.amazon.com"),
         ce_block("-c", "10", "http://www.amazon.com"),
     ]
-    key = os.environ.get("GROQ_API_KEY")
+    key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
-        logging.warning("GROQ_API_KEY unset, skipping the streaming example")
+        logging.warning("ANTHROPIC_API_KEY unset, skipping the streaming example")
         return blocks
-    url = "https://api.groq.com/openai/v1/chat/completions"
+    url = "https://api.anthropic.com/v1/messages"
     blocks.append(
         ce_block(
             *("-c", "10", "-S", "-X", "POST"),
-            *("-H", f"Authorization: Bearer {key}"),
-            *("-H", "Content-Type: application/json"),
-            *("-d", GROQ_BODY, url),
+            *("-H", f"x-api-key: {key}"),
+            *("-H", "anthropic-version: 2026-10-21"),
+            *("-H", "content-type: application/json"),
+            *("-d", CLAUDE_BODY, url),
             # Display the variable, never the key itself.
             shown=(
                 "./check-endpoint.py -c 10 -S -X POST",
-                '-H "Authorization: Bearer ${GROQ_API_KEY}"',
-                '-H "Content-Type: application/json"',
-                f"-d '{GROQ_BODY}'",
+                '-H "x-api-key: ${ANTHROPIC_API_KEY}"',
+                '-H "anthropic-version: 2026-10-21"',
+                '-H "content-type: application/json"',
+                f"-d '{CLAUDE_BODY}'",
                 url,
             ),
         )
