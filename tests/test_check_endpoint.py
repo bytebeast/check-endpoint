@@ -696,3 +696,10 @@ def test_contrib_copies_match_root_script():
         assert (
             SCRIPT.parent / "contrib" / sub / "check-endpoint.py"
         ).read_bytes() == root
+
+
+def test_site_timeline_matches_images_copy():
+    root = SCRIPT.parent
+    assert (root / "site" / "curl-timeline.svg").read_bytes() == (
+        root / "images" / "curl-timeline.svg"
+    ).read_bytes()
