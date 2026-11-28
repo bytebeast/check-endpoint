@@ -44,7 +44,8 @@ Every scrape runs `-c` probes (default 1) and exposes:
 | `check_endpoint_tcp_connect_seconds`                              | gauge | TCP connect time                                    |
 | `check_endpoint_tls_handshake_seconds`                            | gauge | TLS handshake time (absent on plain HTTP)           |
 | `check_endpoint_pretransfer_seconds`                              | gauge | Connect-ready to request-sent                       |
-| `check_endpoint_first_byte_seconds`                               | gauge | Time to first byte                                  |
+| `check_endpoint_upload_seconds`                                   | gauge | Request body upload time (only with `-d`)           |
+| `check_endpoint_first_byte_seconds`                               | gauge | Time to first byte (after the upload, with `-d`)    |
 | `check_endpoint_body_download_seconds`                            | gauge | Body download time                                  |
 | `check_endpoint_total_seconds`                                    | gauge | Total request time                                  |
 | `check_endpoint_response_bytes`                                   | gauge | Response body size                                  |
