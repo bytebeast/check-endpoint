@@ -14,6 +14,7 @@ python3 -m pytest                             # full suite
 python3 -m pytest -k test_exit_0_when_all_good   # single test
 ruff check .                                  # lint, includes flake8-bandit "S" rules
 ruff format --check .                         # formatting, line length 88, double quotes
+python3 scripts/screenshots.py                # regenerate README screenshots in images/ (live sites, needs bat + rsvg-convert)
 ```
 
 Tests spin up throwaway servers on `127.0.0.1` (plain, refused, silent, stalled, TLS) and need `openssl` on PATH for the self-signed cert. In a sandbox that blocks local port binding, every network test fails with `PermissionError`; that is the environment, not the code.
