@@ -626,7 +626,7 @@ def test_percentiles_need_enough_samples(n, expected):
     assert got == expected
 
 
-def _start_exporter(url):
+def _start_exporter(url, *extra):
     port = _free_port()
     p = subprocess.Popen(
         [
@@ -640,6 +640,7 @@ def _start_exporter(url):
             str(port),
             "--prometheus-bind",
             "127.0.0.1",
+            *extra,
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -685,6 +686,23 @@ def test_exporter_counters_accumulate_across_scrapes(servers):
     assert m["check_endpoint_requests_total"][1] == "2"
     assert m["check_endpoint_failures_total"][1] == "2"
     assert m["check_endpoint_up"][1] == "0"
+
+
+@needs_upload
+@pytest.mark.parametrize("extra,has_upload", [((), False), (("-d", "x=1"), True)])
+def test_exporter_upload_metric_follows_data_flag(servers, extra, has_upload):
+    import urllib.request
+
+    p, port = _start_exporter(servers["ok"], *extra)
+    try:
+        url = f"http://127.0.0.1:{port}/metrics"
+        text = urllib.request.urlopen(url, timeout=30).read().decode()
+    finally:
+        p.terminate()
+        p.wait()
+    m = _metrics(text)
+    assert m["check_endpoint_up"][1] == "1"
+    assert ("check_endpoint_upload_seconds" in m) == has_upload
 
 
 # --------------------------------------------------------------- contrib
