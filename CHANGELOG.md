@@ -1,5 +1,21 @@
 # Changelog
 
+## v3.4.1 (2026-12-09)
+
+### Bug Fixes
+
+- **cli**: resolve IP for URLs without a scheme
+
+### Documentation
+
+- **images**: regenerate README screenshots
+- **images**: label both body segments in the curl timeline
+- **images**: mark the final body arrow as the last segment
+- **site**: sync curl timeline diagram with images/
+- **images**: use output column names in phases diagram
+
+<!-- also in this release: chore, test -->
+
 ## v3.4.0 (2026-11-28)
 
 ### Features
