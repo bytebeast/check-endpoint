@@ -526,6 +526,22 @@ def test_capture_dir_defaults_to_ce_capture(tmp_path):
 # ------------------------------------------------------------- ip column
 
 
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://example.com", ("example.com", 443)),
+        ("http://example.com:8080/x", ("example.com", 8080)),
+        # curl accepts these and guesses http://; urlsplit alone sees no host.
+        ("example.com", ("example.com", 80)),
+        ("example.com:8443/x", ("example.com", 8443)),
+        ("example.com/r?to=http://other", ("example.com", 80)),
+        ("http://", (None, None)),
+    ],
+)
+def test_url_host_port(url, expected):
+    assert ce.url_host_port(url) == expected
+
+
 def test_ip_is_the_address_curl_connected_to(servers):
     # The up-front lookup fails for this name, but curl still connects via
     # RESOLVE. The recorded IP must be the one curl used, not the guess.

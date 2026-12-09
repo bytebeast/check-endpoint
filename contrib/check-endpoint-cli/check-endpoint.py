@@ -1403,6 +1403,11 @@ def url_host_port(url):
     for None themselves and exit there.
     """
     parsed = urlsplit(url)
+    if not re.match(r"[A-Za-z][A-Za-z0-9+.-]*://", url):
+        # Schemeless input like "example.com" or "example.com:8443", which
+        # curl accepts by guessing http://. urlsplit reads the first as a
+        # path and the second as scheme "example.com", so neither has a host.
+        parsed = urlsplit("//" + url)
     hostname = parsed.hostname
     if hostname is None:
         return None, None
