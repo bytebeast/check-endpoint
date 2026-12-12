@@ -1109,6 +1109,80 @@ def test_percentiles_need_enough_samples(n, expected):
     assert got == expected
 
 
+def test_cpu_throttle_metric_only_when_cgroup_readable():
+    plain = _metrics(ce.build_prometheus_text("http://x/", [_res()], None))
+    assert "check_endpoint_scrape_cpu_throttled_periods" not in plain
+    results = [_res(), _res()]
+    results[0]["cpu_throttled"] = 0
+    results[1]["cpu_throttled"] = 3
+    m = _metrics(ce.build_prometheus_text("http://x/", results, None))
+    assert m["check_endpoint_scrape_cpu_throttled_periods"][1] == "3"
+
+
+# ------------------------------------------------------------ cpu throttling
+
+CGROUP_V2_STAT = "usage_usec 100\nnr_periods 50\nnr_throttled 7\nthrottled_usec 9\n"
+
+
+@pytest.mark.parametrize(
+    "files,expected",
+    [
+        ({"v2": CGROUP_V2_STAT}, 7),
+        ({"v1": "nr_periods 5\nnr_throttled 2\nthrottled_time 9\n"}, 2),
+        ({"v2": CGROUP_V2_STAT, "v1": "nr_throttled 2\n"}, 7),
+        # The root cgroup has cpu.stat but no quota, so no nr_throttled line.
+        ({"v2": "usage_usec 100\nuser_usec 60\n"}, None),
+        ({}, None),
+    ],
+)
+def test_read_cpu_throttled(tmp_path, monkeypatch, files, expected):
+    paths = {name: tmp_path / name for name in ("v2", "v1")}
+    for name, text in files.items():
+        paths[name].write_text(text)
+    monkeypatch.setattr(ce, "CPU_STAT_PATHS", (str(paths["v2"]), str(paths["v1"])))
+    assert ce.read_cpu_throttled() == expected
+
+
+def _run_with_throttle_counter(url, counts):
+    """Run main() in a child process with read_cpu_throttled stubbed to return
+    successive values from counts, so the warning path runs without a real
+    CPU quota."""
+    code = (
+        "import importlib.util, sys\n"
+        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1])\n"
+        "ce = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(ce)\n"
+        f"counts = iter({counts!r})\n"
+        "ce.read_cpu_throttled = lambda: next(counts)\n"
+        "sys.argv = ['check-endpoint.py', *sys.argv[2:]]\n"
+        "ce.main()\n"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", code, str(SCRIPT), "-t", "2", "-c", "2", url],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+@pytest.mark.parametrize(
+    "counts,warning",
+    [
+        # run 1 throttled (5 -> 6), run 2 not (6 -> 6)
+        ([5, 6, 6, 6], "CPU-throttled during 1 of 2 runs"),
+        ([5, 5, 5, 5], None),
+        ([None, None, None, None], None),
+    ],
+)
+def test_throttle_warning(servers, counts, warning):
+    r = _run_with_throttle_counter(servers["ok"], counts)
+    assert r.returncode == 0, r.stderr
+    if warning:
+        assert warning in r.stderr
+    else:
+        assert "throttled" not in r.stderr
+
+
 def _start_exporter(url, *extra):
     port = _free_port()
     p = subprocess.Popen(
