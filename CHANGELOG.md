@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.2 (2026-12-12)
+
+### Bug Fixes
+
+- **exporter**: drop CPU limit so throttling doesn't skew timings
+
+<!-- also in this release: ci, test -->
+
 ## v3.4.1 (2026-12-09)
 
 ### Bug Fixes
