@@ -136,6 +136,49 @@ def _stall_upload(conn):
     time.sleep(30)
 
 
+def _sse(frames_per_write):
+    # Chunked text/event-stream with a pause between writes, so each write
+    # reaches libcurl as its own chunk. A write with several frames is what a
+    # batching proxy looks like.
+    def handler(conn):
+        try:
+            conn.recv(65536)
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                b"Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+            )
+            for n in frames_per_write:
+                data = b"data: x\n\n" * n
+                conn.sendall(b"%x\r\n%s\r\n" % (len(data), data))
+                time.sleep(0.05)
+            conn.sendall(b"0\r\n\r\n")
+        finally:
+            conn.close()
+
+    return handler
+
+
+def _cdn():
+    # Constant server, a two-hop x-served-by chain whose edge alternates per
+    # request, and a request id that is new every time.
+    seq = iter(range(1 << 30))
+
+    def handler(conn):
+        n = next(seq)
+        try:
+            conn.recv(65536)
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\nServer: ce-test\r\n"
+                b"X-Served-By: cache-origin, cache-edge-%d\r\n"
+                b"X-Cache: MISS, HIT\r\nX-Request-Id: req-%d\r\n"
+                b"Content-Length: 2\r\nConnection: close\r\n\r\nok" % (n % 2, n)
+            )
+        finally:
+            conn.close()
+
+    return handler
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -188,6 +231,9 @@ def servers(tmp_path_factory):
         "reject_early": f"http://127.0.0.1:{_listener(_reject_early)}/",
         "stall_upload": f"http://127.0.0.1:{_listener(_stall_upload)}/",
         "tls_bad_cert": f"https://127.0.0.1:{_listener(tls)}/",
+        "sse": f"http://127.0.0.1:{_listener(_sse([1, 1, 1, 1]))}/",
+        "sse_batched": f"http://127.0.0.1:{_listener(_sse([1, 2, 1]))}/",
+        "cdn": f"http://127.0.0.1:{_listener(_cdn())}/",
     }
 
 
@@ -714,6 +760,120 @@ def test_local_port_is_recorded_only_with_a_connection(servers):
     assert 0 < ok["local_port"] < 65536
     refused = ce.run_once(1, servers["refused"], 2, quiet=True)
     assert refused["local_port"] is None
+
+
+# ----------------------------------------------------------- stream mode
+
+STREAM_COLS = [*COLS, "CHUNKS", "AVG_GAP", "MAX_GAP"]
+
+
+@pytest.mark.parametrize(
+    "scenario,frames,batched",
+    [("sse", [1, 1, 1, 1], False), ("sse_batched", [1, 2, 1], True)],
+)
+def test_stream_mode_times_chunks_and_events(servers, scenario, frames, batched):
+    r = run_cli("-S", "--stats", "-c", "2", servers[scenario])
+    assert r.returncode == 0, r.stdout + r.stderr
+    cells = filled(row_cells(r.stdout, STREAM_COLS))
+    assert cells["CHUNKS"] == str(len(frames))
+    assert {"AVG_GAP", "MAX_GAP"} <= cells.keys()
+    gaps = 2 * (len(frames) - 1)
+    events = 2 * sum(frames)
+    assert (
+        f"({gaps} gaps from 2 streams, {len(frames)} chunks, {events} SSE events)"
+        in r.stdout
+    )
+    assert "CHUNK_GAP" in r.stdout
+    # EVENT_GAP only appears when some chunk carried more than one frame.
+    assert ("EVENT_GAP" in r.stdout) == batched
+    assert "worst single gap" in r.stdout
+
+
+def test_stream_mode_single_chunk_has_no_gaps(servers):
+    r = run_cli("-S", "--stats", "-c", "2", servers["ok"])
+    cells = filled(row_cells(r.stdout, STREAM_COLS))
+    assert cells["CHUNKS"] == "1"
+    assert "AVG_GAP" not in cells
+    assert "STREAM GAPS" not in r.stdout
+
+
+# ---------------------------------------------------------- server hints
+
+
+def test_server_hints_classify_headers_across_runs(servers):
+    r = run_cli(
+        "-c",
+        "4",
+        "--server-hints",
+        "--show-headers",
+        "--capture-header",
+        "X-Missing",
+        servers["cdn"],
+    )
+    out = r.stdout
+    assert "constant     server: ce-test" in out
+    assert "varied       x-served-by(final): 2 distinct" in out
+    assert "[2 hops in chain]" in out
+    assert "per-request  x-request-id: 4 distinct" in out
+    # A --capture-header that never shows up stays visible as missing.
+    assert "constant     x-missing: -" in out
+    assert "pass --full-cdn" in out
+    assert "cache: HIT (via x-cache)" in out
+
+
+@pytest.mark.parametrize(
+    "headers,expected",
+    [
+        ({"x-cache": "MISS, HIT"}, "HIT (via x-cache)"),
+        ({"cf-cache-status": "MISS"}, "MISS (via cf-cache-status)"),
+        ({"x-cache-status": "BYPASS", "age": "30"}, "likely HIT (age=30)"),
+        ({"server": "x"}, None),
+    ],
+)
+def test_detect_cache(headers, expected):
+    assert ce._detect_cache(headers) == expected
+
+
+def _hdr_res(run, headers, failed=False):
+    return {"run": run, "failed": failed, "headers": headers, "ip": "10.0.0.1"}
+
+
+def test_full_cdn_shows_the_whole_chain(monkeypatch, capsys):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    results = [_hdr_res(i, {"via": "1.1 a, 1.1 b"}) for i in (1, 2)]
+    ce.print_provenance_summary(results, True, [], full_cdn=True)
+    out = capsys.readouterr().out
+    assert "[--full-cdn: full hop chain]" in out
+    assert "constant     via: 1.1 a, 1.1 b" in out
+    assert "(final)" not in out
+
+
+@pytest.mark.parametrize(
+    "results,want_hints,user_keys,message",
+    [
+        ([_hdr_res(1, {"content-type": "x"})], True, [], "no server-identifying"),
+        ([_hdr_res(1, None, failed=True)], False, ["x-a"], "did every request fail"),
+    ],
+)
+def test_provenance_explains_an_empty_summary(
+    monkeypatch, capsys, results, want_hints, user_keys, message
+):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ce.print_provenance_summary(results, want_hints, user_keys)
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "results,message",
+    [
+        ([_hdr_res(1, None, failed=True)], "(no headers captured)"),
+        ([_hdr_res(1, {"x-other": "1"})], "(none of the common headers were present)"),
+    ],
+)
+def test_headers_block_explains_an_empty_block(monkeypatch, capsys, results, message):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ce.print_headers_block(results)
+    assert message in capsys.readouterr().out
 
 
 # ------------------------------------------------------------ prometheus
