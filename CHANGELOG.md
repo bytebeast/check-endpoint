@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.8.1 (2026-12-12)
+
+### Bug Fixes
+
+- **cli**: only suggest --http3-only when this libcurl has HTTP/3
+
+### Documentation
+
+- add HTTP/2 and HTTP/3 timelines and refresh for --reuse
+- **images**: regenerate sample output with tls: and --reuse
+
+<!-- also in this release: chore, ci -->
+
 ## v3.8.0 (2026-12-12)
 
 ### Features
