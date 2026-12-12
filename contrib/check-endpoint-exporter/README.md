@@ -54,6 +54,7 @@ Every scrape runs `-c` probes (default 1) and exposes:
 | `check_endpoint_tls_expiry_days`                                  | gauge | Days until the TLS certificate expires (HTTPS only) |
 | `check_endpoint_last_error{reason="..."}`                         | gauge | `1` with the failure reason (`conn-fail`, `tls-fail`, `to`, ...) when the most recent probe failed; absent otherwise |
 | `check_endpoint_scrape_probes` / `check_endpoint_scrape_probe_failures` | gauge | Probes run / failed this scrape          |
+| `check_endpoint_scrape_cpu_throttled_periods`                     | gauge | CFS periods the exporter was CPU-throttled during this scrape's probes. Nonzero means the timings include time descheduled by a CPU limit. Absent when there is no cgroup CPU quota to read |
 | `check_endpoint_requests_total` / `check_endpoint_failures_total` | counter | Probes run / failed since the exporter started; use with `rate()` |
 
 > **Changed in 3.0.0:** `check_endpoint_requests_total` and

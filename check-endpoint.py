@@ -891,6 +891,26 @@ def get_cookie_jar(curl):
     return cookies
 
 
+# cgroup v2 first, then v1. Inside a container both resolve to the
+# container's own cgroup.
+CPU_STAT_PATHS = ("/sys/fs/cgroup/cpu.stat", "/sys/fs/cgroup/cpu/cpu.stat")
+
+
+def read_cpu_throttled():
+    """Number of CFS periods this cgroup has been CPU-throttled, or None when
+    there is no quota to read (not Linux, or the root cgroup)."""
+    for path in CPU_STAT_PATHS:
+        try:
+            with open(path) as f:
+                for line in f:
+                    key, _, value = line.partition(" ")
+                    if key == "nr_throttled":
+                        return int(value)
+        except OSError:
+            continue
+    return None
+
+
 # ── single request ────────────────────────────────────────────────────────────
 
 
@@ -2416,6 +2436,17 @@ def build_prometheus_text(url, results, cert, counters=None):
                 f"p{p} of total request time across this scrape's runs (seconds)",
                 f"{_percentile(totals, p):.6f}",
             )
+
+    throttled = [
+        r["cpu_throttled"] for r in results if r.get("cpu_throttled") is not None
+    ]
+    if throttled:
+        emit(
+            "check_endpoint_scrape_cpu_throttled_periods",
+            "CFS periods the exporter was CPU-throttled during this scrape's "
+            "probes; nonzero means the timings are inflated",
+            sum(throttled),
+        )
 
     if cert and cert.get("days_left") is not None:
         emit(
@@ -4359,6 +4390,7 @@ NOTE ON -p/-P (IP pinning)
         """Run args.count probes and return (results, first captured cert)."""
         collected = []
         for i in range(1, args.count + 1):
+            throttled_before = read_cpu_throttled()
             res = run_once(
                 i,
                 args.url,
@@ -4385,6 +4417,12 @@ NOTE ON -p/-P (IP pinning)
                 cookie_share=cookie_share,
                 capture_cookies=cookies_active,
                 body_limit=body_limit,
+            )
+            throttled_after = read_cpu_throttled()
+            res["cpu_throttled"] = (
+                throttled_after - throttled_before
+                if throttled_before is not None and throttled_after is not None
+                else None
             )
             if assert_cfg is not None:
                 res["_assert_fails"] = evaluate_assertions(res, assert_cfg)
@@ -4413,6 +4451,14 @@ NOTE ON -p/-P (IP pinning)
     if args.cookie_jar:
         sys.stderr.write(f"# cookie jar written: {args.cookie_jar}\n")
         sys.stderr.flush()
+
+    throttled_runs = sum(1 for r in results if r.get("cpu_throttled"))
+    if throttled_runs:
+        sys.stderr.write(
+            f"warning: CPU-throttled during {throttled_runs} of {len(results)} "
+            "runs by this container's CPU limit. Time spent descheduled is "
+            "included in those timings, so they overstate network latency.\n"
+        )
 
     if args.stats:
         print_summary(results)
