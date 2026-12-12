@@ -7,6 +7,7 @@ to a throwaway server on 127.0.0.1, so nothing leaves the machine.
 import importlib.util
 import io
 import os
+import re
 import socket
 import ssl
 import subprocess
@@ -374,11 +375,70 @@ def test_exit_1_when_an_assertion_breaches(servers):
         ["-c", "0"],
         ["-t", "0"],
         ["-d", "@does-not-exist.json"],
+        ["--max-total", "fast"],
+        ["--expect-regex", "("],
+        ["--capture-body-limit", "lots"],
+        ["--capture-on", "all", "--prometheus"],
     ],
 )
 def test_exit_2_on_bad_arguments(args):
     # 1 means "an assertion breached"; CI must not confuse a typo with that.
     assert run_cli(*args, "http://127.0.0.1:9/").returncode == 2
+
+
+def test_exit_2_when_capture_dir_cannot_be_created(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("")
+    r = run_cli(
+        "--capture-on",
+        "all",
+        "--capture-dir",
+        str(blocker / "sub"),
+        "http://127.0.0.1:9/",
+    )
+    assert r.returncode == 2
+    assert "cannot create capture directory" in r.stderr
+
+
+# ------------------------------------------------------------- assertions
+
+
+def _ok_res(**phases):
+    return {"failed": False, "code": 200, "phases": phases, "body": b"hello world"}
+
+
+def _cfg(status=None, thresholds=None, expect_body=None, expect_regex=None):
+    return {
+        "status": status,
+        "thresholds": thresholds or {},
+        "expect_body": expect_body,
+        "expect_regex": expect_regex,
+    }
+
+
+@pytest.mark.parametrize(
+    "res,cfg,expected",
+    [
+        (_ok_res(total=0.2), _cfg(thresholds={"total": 0.5}), []),
+        (_ok_res(total=0.6), _cfg(thresholds={"total": 0.5}), ["total"]),
+        # No TLS phase on plain http: a --max-tls limit must not breach.
+        (_ok_res(tls=None), _cfg(thresholds={"tls": 0.1}), []),
+        (_ok_res(), _cfg(expect_body="world"), []),
+        (_ok_res(), _cfg(expect_body="nope"), ["body missing"]),
+        (_ok_res(), _cfg(expect_regex=re.compile(r"h.llo")), []),
+        (_ok_res(), _cfg(expect_regex=re.compile(r"^world")), ["did not match"]),
+        (
+            _ok_res(total=0.6),
+            _cfg(status=404, thresholds={"total": 0.5}, expect_body="nope"),
+            ["status", "total", "body missing"],
+        ),
+    ],
+)
+def test_evaluate_assertions(res, cfg, expected):
+    fails = ce.evaluate_assertions(res, cfg)
+    assert len(fails) == len(expected), fails
+    for fail, needle in zip(fails, expected):
+        assert needle in fail
 
 
 # ---------------------------------------------------------- request headers
@@ -523,6 +583,76 @@ def test_capture_dir_defaults_to_ce_capture(tmp_path):
     assert (session / "1.out").is_file()
 
 
+@pytest.mark.parametrize(
+    "mode,failed,asserted,expected",
+    [
+        ("never", True, True, False),
+        ("all", False, False, True),
+        ("error", True, False, True),
+        ("error", False, True, False),
+        ("assert", False, True, True),
+        ("assert", True, False, False),
+        ("failed", True, False, True),
+        ("failed", False, True, True),
+        ("failed", False, False, False),
+    ],
+)
+def test_should_capture(mode, failed, asserted, expected):
+    w = ce.CaptureWriter(mode, "unused", "http://x/", ["x"], None)
+    res = {"failed": failed, "_assert_fails": ["x"] if asserted else []}
+    assert w.should_capture(res) is expected
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("512", 512),
+        ("100B", 100),
+        ("256K", 256 * 1024),
+        (" 1.5k ", 1536),
+        ("2MB", 2 * 1024**2),
+        ("1MiB", 1024**2),
+        ("1G", 1024**3),
+    ],
+)
+def test_parse_size(text, expected):
+    assert ce.parse_size(text) == expected
+
+
+@pytest.mark.parametrize("text", ["lots", "", "-1K"])
+def test_parse_size_rejects(text):
+    with pytest.raises(ValueError):
+        ce.parse_size(text)
+
+
+@pytest.mark.parametrize(
+    "argv,expected",
+    [
+        ([], ""),
+        (
+            ["ce", "-H", "Authorization: Bearer x", "http://x/"],
+            "ce -H 'Authorization: <redacted>' http://x/",
+        ),
+        (["ce", "-H", "Accept: a/b"], "ce -H 'Accept: a/b'"),
+        (["ce", "--header=X-Api-Key: k"], "ce '--header=X-Api-Key: <redacted>'"),
+        (["ce", "-HCookie: s=1"], "ce '-HCookie: <redacted>'"),
+        (["ce", "-b", "s=1"], "ce -b '<redacted>'"),
+        # A cookie file path is useful and holds no secret itself.
+        (["ce", "-b", "jar.txt"], "ce -b jar.txt"),
+        (["ce", "--cookie=s=1"], "ce '--cookie=<redacted>'"),
+    ],
+)
+def test_command_statement_redacts_secrets(argv, expected):
+    assert ce.build_command_statement(argv) == expected
+
+
+def test_command_statement_keeps_secrets_when_asked():
+    argv = ["ce", "-H", "Authorization: Bearer x", "-b", "s=1"]
+    assert ce.build_command_statement(argv, redact=False) == (
+        "ce -H 'Authorization: Bearer x' -b s=1"
+    )
+
+
 # ------------------------------------------------------------- ip column
 
 
@@ -555,6 +685,28 @@ def test_ip_is_the_address_curl_connected_to(servers):
     )
     assert not res["failed"]
     assert res["ip"] == "127.0.0.1"
+
+
+def test_pin_ip_resolves_the_url_host_to_the_given_address():
+    assert ce.build_pin_resolve("http://example.com:8080/x", "10.0.0.1", "4") == (
+        ["example.com:8080:10.0.0.1"],
+        "10.0.0.1",
+        "example.com",
+    )
+
+
+@pytest.mark.parametrize(
+    "url,pin,code",
+    [
+        ("http://", "10.0.0.1", 2),
+        # Same exit as a <DNS-FAIL> row: the request could not happen.
+        ("http://ce-test.invalid/", "auto", 3),
+    ],
+)
+def test_pin_ip_exits_when_it_cannot_pin(url, pin, code):
+    with pytest.raises(SystemExit) as exc:
+        ce.build_pin_resolve(url, pin, "4")
+    assert exc.value.code == code
 
 
 def test_local_port_is_recorded_only_with_a_connection(servers):

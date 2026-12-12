@@ -70,3 +70,14 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 addopts = "-ra -q"
+
+# Most tests run the script as a subprocess, and the exporter tests stop it
+# with SIGTERM; without patch and sigterm those runs record nothing.
+[tool.coverage.run]
+include = ["check-endpoint.py"]
+patch = ["subprocess"]
+sigterm = true
+
+[tool.coverage.report]
+# The Python < 3.11 UTC shim and the missing-pycurl message cannot run here.
+exclude_also = ["except ImportError:"]
