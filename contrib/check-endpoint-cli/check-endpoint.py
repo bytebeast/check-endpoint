@@ -940,6 +940,7 @@ def run_once(
     capture_body=False,
     capture_headers=False,
     capture_cert=False,
+    capture_tls_params=False,
     insecure=False,
     cacert=None,
     cookie_literal=None,
@@ -1074,6 +1075,23 @@ def run_once(
         curl.setopt(pycurl.OPT_CERTINFO, 1)
     except Exception:
         pass
+
+    # TLS version, cipher and key exchange group have no CURLINFO that pycurl
+    # exposes; libcurl only reports them as a verbose text line, the same one
+    # for TCP TLS and QUIC. Hooked only for --tls-info because VERBOSE routes
+    # every header and body chunk through this Python callback. Assigned, not
+    # appended: after a redirect to another host the last handshake wins.
+    tls_params = [None]
+    if capture_tls_params:
+
+        def _debug_cb(kind, msg):
+            if kind == pycurl.INFOTYPE_TEXT and msg.startswith(
+                b"SSL connection using "
+            ):
+                tls_params[0] = msg[21:].decode("ascii", "replace").strip()
+
+        curl.setopt(curl.VERBOSE, 1)
+        curl.setopt(curl.DEBUGFUNCTION, _debug_cb)
 
     curl.setopt(curl.FOLLOWLOCATION, True)
     curl.setopt(curl.TIMEOUT_MS, int(timeout * 1000))
@@ -1260,7 +1278,7 @@ def run_once(
         # is only reachable from this handle, which is about to be closed.
         # Parsing a chain that nothing goes on to print is a few dict
         # builds, all of it after every timer has been read.
-        "cert": extract_cert_info(curl),
+        "cert": extract_cert_info(curl, tls_params[0]),
         # Carried into --json / --prometheus so a run made without certificate
         # verification is never mistaken for a clean one. With -k the whole
         # <TLS-FAIL> family (E_PEER_FAILED_VERIFICATION, E_SSL_CACERT,
@@ -1573,7 +1591,7 @@ def _cert_expiry_days(datestr):
     return (dt - datetime.now(UTC)).days
 
 
-def extract_cert_info(curl):
+def extract_cert_info(curl, negotiated=None):
     """Pull leaf-certificate details from CURLINFO_CERTINFO (populated only
     when OPT_CERTINFO was set and the connection used TLS). Returns None for
     plain http:// or if the SSL backend did not provide cert data."""
@@ -1594,6 +1612,7 @@ def extract_cert_info(curl):
         "expire": leaf.get("Expire date"),
         "san": leaf.get("X509v3 Subject Alternative Name"),
         "days_left": None,
+        "negotiated": negotiated,
     }
     if info["expire"]:
         info["days_left"] = _cert_expiry_days(info["expire"])
@@ -1946,6 +1965,7 @@ def print_tls_info(cert):
         body = (col + tail + RESET) if USE_COLOR else tail
         sys.stdout.write(f"{key} {body}\n")
     line("san:", cert.get("san"))
+    line("tls:", cert.get("negotiated"))
     sys.stdout.flush()
 
 
@@ -3613,6 +3633,13 @@ ANALYSIS, CHECKS, AND EXPORT
     once expired), and
     Subject Alternative Names.
 
+    The tls: line shows what the handshake negotiated: TLS version, cipher,
+    key exchange group and the server's key type, e.g.
+      TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+    It covers QUIC too, so it works with --http3-only. A group such as
+    X25519MLKEM768 means a post-quantum hybrid key exchange. The exact
+    layout comes from libcurl and the TLS library it was built with.
+
     Not needed to diagnose a failure: when a run ends in <TLS-FAIL> this
     block is printed automatically, along with libcurl's own description
     of what went wrong. The certificate is read off the failed connection
@@ -4045,7 +4072,8 @@ NOTE ON -p/-P (IP pinning)
         dest="tls_info",
         action="store_true",
         help="after the run, print TLS certificate details (subject, issuer, "
-        "expiry with days remaining, SAN)",
+        "expiry with days remaining, SAN) and the negotiated TLS version, "
+        "cipher and key exchange group",
     )
     out_group.add_argument(
         "--show-headers",
@@ -4503,6 +4531,7 @@ NOTE ON -p/-P (IP pinning)
                 capture_body=capture_body,
                 capture_headers=capture_headers,
                 capture_cert=want_cert,
+                capture_tls_params=args.tls_info and not quiet,
                 insecure=args.insecure,
                 cacert=args.cacert,
                 cookie_literal=cookie_literal,
