@@ -1,8 +1,8 @@
 # check-endpoint Prometheus exporter image.
 #
 # check-endpoint.py needs pycurl, which is a compiled binding to libcurl.
-# Stage 1 builds a pycurl wheel with the toolchain; stage 2 keeps only the
-# libcurl runtime and CA certificates, so the final image has no compilers.
+# pycurl's manylinux wheel bundles its own libcurl and OpenSSL, so the image
+# installs that and needs no compiler and no libcurl package.
 #
 # Build from the REPOSITORY ROOT (so check-endpoint.py is in the context):
 #   docker build -f contrib/check-endpoint-exporter/Dockerfile -t check-endpoint-exporter .
@@ -13,40 +13,20 @@
 # Pinned so the image is reproducible; matches contrib/check-endpoint-cli.
 ARG PYCURL_VERSION=7.47.0
 
-# ---- stage 1: build the pycurl wheel ----------------------------------------
-FROM python:3.12-slim AS builder
-ARG PYCURL_VERSION
-
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
-      build-essential \
-      libcurl4-openssl-dev \
-      libssl-dev \
- && rm -rf /var/lib/apt/lists/*
-
-# Without this, a backend mismatch only shows up at import time in stage 2
-# ("link-time ssl backend is different from compile-time ssl backend").
-ENV PYCURL_SSL_LIBRARY=openssl
-RUN pip wheel --no-cache-dir --wheel-dir /wheels "pycurl==${PYCURL_VERSION}"
-
-# ---- stage 2: runtime -------------------------------------------------------
 FROM python:3.12-slim
 ARG PYCURL_VERSION
 
-# libcurl4 is required by pycurl at runtime; ca-certificates is required for
-# TLS verification (the probe verifies certificates by default).
+# ca-certificates is required for TLS verification (the probe verifies
+# certificates by default).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      libcurl4 \
       ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /wheels /wheels
-# pip is only needed to place the wheel; it carries its own CVEs and nothing
-# uses it at runtime.
-RUN pip install --no-cache-dir --no-index --find-links=/wheels \
-      "pycurl==${PYCURL_VERSION}" \
- && rm -rf /wheels \
+# --only-binary: a missing wheel fails the build rather than falling back to
+# a source build with no compiler. pip is only needed to place the wheel; it
+# carries its own CVEs and nothing uses it at runtime.
+RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
  && pip uninstall --yes pip setuptools wheel
 
 WORKDIR /app
