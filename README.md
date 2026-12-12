@@ -74,7 +74,8 @@ it in ways that aren't as convenient with the curl command-line interface.
 - **Clear empty-cell conventions** - a dim `n/a` marks a phase that structurally
   doesn't apply (e.g. `TLS_HANDSHAKE` on plain `http://`, `TCP_CONNECT` with
   `--http3-only`, or `REDIRECT` when none occurred); a dim `-` marks a field
-  that's empty for any other reason
+  that's empty for any other reason; a dim `reused` marks DNS/TCP/TLS on a
+  `--reuse` run that went out on an already-open connection
 - **IP pinning** - pin repeated requests to one IP to avoid measuring different
   backends across a DNS round-robin
 - **Streaming / chunked-transfer testing** - `-S`/`--stream` times every chunk
@@ -116,6 +117,9 @@ it in ways that aren't as convenient with the curl command-line interface.
   mean / stdev per phase across `-c N` runs, so you see tail latency and jitter,
   not just a single sample; with `-S` it also reports the same spread over
   streaming chunk gaps
+- **Cold vs warm connections** - `--reuse` keeps the connection open between
+  runs, so run 1 shows the full DNS + TCP + TLS cost and the rest show
+  warm-connection latency; `--stats` reports the two as separate groups
 - **Built-in assertions (CI / cron ready)** - `--assert-status`, `--max-total`,
   `--max-ttfb`, `--max-dns`/`--max-tcp`/`--max-tls`/`--max-download` make the
   probe exit non-zero if any request breaches, so it drops straight into
@@ -205,6 +209,9 @@ are driven by flags rather than by a single field.
   and a full TLS handshake. Nothing is reused between runs, so rows are directly
   comparable. DNS can still drop after run 1, but that is the operating system's
   resolver cache, not this tool (see the `DNS` section)
+- **Warm connections with `--reuse`** - run 1 stays cold and later runs go out
+  on its open connection, showing what a client with a warm connection gets.
+  See [Cold vs warm connections](#cold-vs-warm-connections---reuse---stats)
 - **Outlier requests** - a single request dramatically slower than the rest
   reveals cold cache misses, JVM garbage collection pauses, or lock contention
 - **Intermittent timeouts** - one or two `<TO>` markers among otherwise
@@ -1089,7 +1096,8 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 | `-H 'K: V'` / `--header`                        | Custom request header, repeatable                                                                                                                                                                     |
 | `-d DATA` / `--data`                            | Request body (POST); prefix with `@` to read from a file. Adds the `UPLOAD` column                                                                                                                    |
 | `-X METHOD` / `--request`                       | Force an HTTP method (e.g. `PUT`, `DELETE`)                                                                                                                                                           |
-| `-F` / `--force-dns`                            | Re-resolve DNS and open a new connection on every redirect hop; separate runs never share either                                                                                                      |
+| `-F` / `--force-dns`                            | Re-resolve DNS and open a new connection on every redirect hop; without `--reuse`, separate runs never share either                                                                                   |
+| `--reuse`                                       | Keep the connection open between `-c` runs: run 1 is cold, later runs show `reused` for DNS/TCP/TLS and warm-connection timings. `--stats` splits cold and warm. Not with `-F`                        |
 | `-P` / `--auto-pin`                             | Resolve once, then pin all repeats to that IP                                                                                                                                                         |
 | `-p IP` / `--pin-ip IP`                         | Pin all repeats to a specific IP address                                                                                                                                                              |
 | `-k` / `--insecure`                             | Skip TLS certificate verification (curl's `-k`). Timings stay accurate, but the whole `<TLS-FAIL>` family stops being reported - see the warning under [Failure Markers](#failure-markers)             |
@@ -1137,6 +1145,82 @@ p99 get useful once you have roughly 20+ runs.
 With `-S` it also prints a `STREAM GAPS` footer over inter-chunk timings, which
 follows different rules - see
 [Streaming gap percentiles](#streaming-gap-percentiles--s---stats).
+
+### Cold vs warm connections (`--reuse --stats`)
+
+By default every run opens its own connection, so every row is a cold request.
+`--reuse` keeps the connection open between runs instead: run 1 pays for DNS,
+TCP and TLS as usual, and later runs send their request on the connection it
+left open. Those rows show a dim `reused` in `DNS`, `TCP_CONNECT` and
+`TLS_HANDSHAKE`, and their `PRE-TRANSFER`, `1ST_BYTE` and `TOTAL_TIME` are what
+a browser or a pooled HTTP client sees after its first request.
+
+```
+#   IP_ADDRESS      DNS         TCP_CONNECT  TLS_HANDSHAKE  PRE-TRANSFER  1ST_BYTE    REDIRECT     BODY_DL     TOTAL_TIME  HTTP_CODE  TOTAL_BYTES  PROTO
+1   104.16.132.229  1ms         17ms         33ms           <1ms          22ms        n/a          3ms         76ms        200        220B         h2
+2   104.16.132.229  reused      reused       reused         <1ms          28ms        n/a          83ms        111ms       200        225B         h2
+3   104.16.132.229  reused      reused       reused         <1ms          22ms        n/a          2ms         24ms        200        225B         h2
+4   104.16.132.229  reused      reused       reused         <1ms          17ms        n/a          <1ms        17ms        200        225B         h2
+```
+
+With `--stats`, the summary splits into two groups under one header:
+
+```
+SUMMARY  (4 ok, 0 failed)
+PHASE               min      p50      p90      p95      p99      max     mean    stdev
+new connection, 1 run (every column is that run's value)
+DNS                 1ms      1ms      1ms      1ms      1ms      1ms      1ms     <1ms
+TCP_CONNECT        17ms     17ms     17ms     17ms     17ms     17ms     17ms     <1ms
+TLS_HANDSHAKE      33ms     33ms     33ms     33ms     33ms     33ms     33ms     <1ms
+PRE-TRANSFER       <1ms     <1ms     <1ms     <1ms     <1ms     <1ms     <1ms     <1ms
+1ST_BYTE           22ms     22ms     22ms     22ms     22ms     22ms     22ms     <1ms
+BODY_DL             3ms      3ms      3ms      3ms      3ms      3ms      3ms     <1ms
+TOTAL_TIME         76ms     76ms     76ms     76ms     76ms     76ms     76ms     <1ms
+TOTAL_BYTES        220B     220B     220B     220B     220B     220B     220B       0B
+reused connection, 3 runs
+PRE-TRANSFER       <1ms     <1ms     <1ms     <1ms     <1ms     <1ms     <1ms     <1ms
+1ST_BYTE           17ms     22ms     28ms     28ms     28ms     28ms     22ms      4ms
+BODY_DL            <1ms      2ms     83ms     83ms     83ms     83ms     28ms     39ms
+TOTAL_TIME         17ms     24ms    111ms    111ms    111ms    111ms     51ms     43ms
+TOTAL_BYTES        225B     225B     225B     225B     225B     225B     225B       0B
+```
+
+Warm runs are not automatically faster on every row: run 2 here spent 83ms in
+`BODY_DL`, which is the server or network, not connection setup. Compare the
+p50s (76ms cold, 24ms warm) rather than single rows.
+
+- **new connection** is the cold group: runs that opened their own connection,
+  so DNS, TCP and TLS all happened. Normally that is just run 1.
+- **reused connection** is the warm group: runs sent on an already-open
+  connection. It has no `DNS`, `TCP_CONNECT` or `TLS_HANDSHAKE` rows because
+  those phases never ran.
+
+They are kept apart because pooled together, the one cold run becomes every
+phase's max and drags mean and stdev with it, and the p50 of a mix describes
+neither. Failed runs are left out of both groups and counted in the header.
+
+**The run count in each heading matters.** With 1 run the heading says *every
+column is that run's value*: min, p50 and max are the same number and stdev is
+0, so read it as a single measurement, not a distribution. More than one cold
+run means connections were closed mid-series and had to be reopened, which is
+a finding in itself. The usual causes are the server's keep-alive timeout, a
+max-requests-per-connection limit (nginx `keepalive_requests`), a load balancer
+idle timeout, or a failed run, which always closes its connection.
+
+Reading the two side by side:
+
+- cold `TOTAL_TIME` minus warm `TOTAL_TIME` is roughly what connection setup
+  costs every new client
+- warm `1ST_BYTE` is the closest this tool gets to server processing time plus
+  one network round trip
+- if warm and cold `1ST_BYTE` are close, the server dominates; if the gap is
+  mostly in TCP and TLS, connection reuse, keep-alive, TLS session tickets or
+  HTTP/3 will help more than server tuning
+
+`--reuse` works over h1, h2 and h3. `--tls-info` and the TLS FAILURE block read
+the certificate from the run that did the handshake. It cannot be combined with
+`-F`/`--force-dns`, and it has no effect with `-c 1`. Without `--reuse` there is
+a single summary group, as before.
 
 ### Streaming gap percentiles (`-S --stats`)
 
@@ -1652,7 +1736,9 @@ without it, the columns end at `PROTO` and the rest of the table is unaffected.
 > **Note on empty cells:** a dim `n/a` means the phase structurally doesn't
 > apply to this request (e.g. `TLS_HANDSHAKE` on plain `http://`, or `REDIRECT`
 > when none were followed). A dim `-` means the field is empty for any other
-> reason (e.g. truncated by a failure mid-transfer).
+> reason (e.g. truncated by a failure mid-transfer). A dim `reused` in `DNS`,
+> `TCP_CONNECT` and `TLS_HANDSHAKE` means `--reuse` sent the request on a
+> connection an earlier run opened, so those phases did not happen on it.
 >
 > **Note on `-S` and request bodies:** `-S` only changes how the _response_ is
 > measured - it has no effect on what you send. Combine it with `-X`/`-d` as
@@ -1808,7 +1894,7 @@ Colors are auto-disabled when output is piped to a file or another command.
 | Minutes               | Bold red - very slow                                         |
 | `REDIRECT`            | Peach                                                        |
 | Error markers         | Bold red                                                     |
-| `n/a` and `-`         | Dim overlay (same shade as the row number)                   |
+| `n/a`, `-`, `reused`  | Dim overlay (same shade as the row number)                   |
 | `2xx` codes           | Green                                                        |
 | `3xx` codes           | Mauve                                                        |
 | `4xx` codes           | Maroon                                                       |

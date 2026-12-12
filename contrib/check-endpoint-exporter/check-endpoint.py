@@ -207,6 +207,9 @@ def _row_color(run_num: int) -> str:
 #
 NA_TEXT = "n/a"
 DASH_TEXT = "-"
+# DNS, TCP_CONNECT and TLS_HANDSHAKE on a --reuse run that went out on an
+# already-open connection: those phases did not happen on this request.
+REUSED_TEXT = "reused"
 NA_FIELDS = {"tls", "redirect", "avggap", "maxgap"}
 
 
@@ -510,7 +513,7 @@ def _tls_applies(curl):
     return url.lower().startswith(_TLS_SCHEMES)
 
 
-def _phase_reached(curl, key):
+def _phase_reached(curl, key, reused=False):
     """
     True only if libcurl's timer for `key` reflects a phase that really
     happened, not just a non-zero number.
@@ -524,17 +527,25 @@ def _phase_reached(curl, key):
     CONNECT_TIME is set, and nothing after TLS counts on a TLS URL unless
     APPCONNECT_TIME is set. CONNECT_TIME and APPCONNECT_TIME are only ever
     set on success, so they are safe anchors.
+
+    A reused connection (see _reused_connection) has neither anchor, because
+    no connect or handshake ran on this transfer, so the later phases are
+    taken on PRETRANSFER alone and DNS/TCP/TLS never count.
     """
     if RAW_TIME_GETTERS[key](curl) <= 0:
         return False
-    if key in ("dns", "tcp"):
-        return True
-    if curl.getinfo(pycurl.CONNECT_TIME) <= 0:
-        return False
-    if key == "tls":
-        return True
-    if _tls_applies(curl) and curl.getinfo(pycurl.APPCONNECT_TIME) <= 0:
-        return False
+    if reused:
+        if key in ("dns", "tcp", "tls"):
+            return False
+    else:
+        if key in ("dns", "tcp"):
+            return True
+        if curl.getinfo(pycurl.CONNECT_TIME) <= 0:
+            return False
+        if key == "tls":
+            return True
+        if _tls_applies(curl) and curl.getinfo(pycurl.APPCONNECT_TIME) <= 0:
+            return False
     if key in ("upload", "ttfb") and curl.getinfo(pycurl.PRETRANSFER_TIME) <= 0:
         return False
     if key == "upload":
@@ -547,9 +558,29 @@ def _phase_reached(curl, key):
     return True
 
 
-def try_print_live_field(curl, key, prev_time, row_col=""):
+def _reused_connection(curl):
+    """True once a --reuse transfer is going out on a pooled connection:
+    libcurl opened no new connection, so DNS, TCP and TLS never ran and
+    their timers stay 0. Only trust it while the transfer is still running
+    or after it succeeded. A failed transfer can also end with no new
+    connection and PRETRANSFER filled in (see _phase_reached), which would
+    read as reused and put the failure marker in the wrong column."""
+    return (
+        curl.getinfo(pycurl.NUM_CONNECTS) == 0
+        and curl.getinfo(pycurl.PRETRANSFER_TIME) > 0
+    )
+
+
+def _write_reused_cell(curl, key):
+    if key == "tls" and not _tls_applies(curl):
+        write_empty_cell(key, field_width(key))
+    else:
+        write_cell(REUSED_TEXT, field_width(key), color=_col(C_LINENUM))
+
+
+def try_print_live_field(curl, key, prev_time, row_col="", reused=False):
     raw = RAW_TIME_GETTERS[key](curl)
-    if raw <= 0 or not _phase_reached(curl, key):
+    if raw <= 0 or not _phase_reached(curl, key, reused):
         return False, prev_time
     delta = max(raw - prev_time, 0.0)
     value = human_time(delta)
@@ -946,9 +977,10 @@ def run_once(
     cookie_literal=None,
     cookie_file=None,
     cookie_jar=None,
-    cookie_share=None,
+    share=None,
     capture_cookies=False,
     body_limit=BODY_CAPTURE_LIMIT,
+    reuse=False,
 ):
     # quiet=True drives the request but writes nothing to stdout (used by
     # --prometheus mode); the collected result dict is returned either way so
@@ -1132,7 +1164,7 @@ def run_once(
     # form: sending some (-b), collecting a jar to write out (-j), or just
     # displaying whatever the server sets (--show-cookies). Any of those
     # needs the cookie ENGINE turned on, not just a literal Cookie header -
-    # COOKIEFILE "" does that without loading a file. cookie_share (a
+    # COOKIEFILE "" does that without loading a file. share (a
     # pycurl.CurlShare with LOCK_DATA_COOKIE) is what lets cookies persist
     # across separate run_once() calls / curl handles for -c N > 1, the same
     # way a real curl session persists them across separate invocations via
@@ -1140,8 +1172,8 @@ def run_once(
     cookies_wanted = capture_cookies or bool(
         cookie_literal or cookie_file or cookie_jar
     )
-    if cookie_share is not None:
-        curl.setopt(curl.SHARE, cookie_share)
+    if share is not None:
+        curl.setopt(curl.SHARE, share)
     if cookie_file:
         curl.setopt(curl.COOKIEFILE, cookie_file)
     elif cookies_wanted:
@@ -1152,11 +1184,11 @@ def run_once(
         curl.setopt(curl.COOKIEJAR, cookie_jar)
         # Normally COOKIEJAR is written automatically when the easy handle
         # is cleaned up, but that auto-save does NOT fire when the cookie
-        # store is external to the handle (cookie_share, above) - the
+        # store is external to the handle (share, above) - the
         # handle no longer "owns" what it would be saving at close time.
         # An explicit FLUSH after perform() sidesteps that: it writes the
         # jar immediately regardless of sharing, so this is done
-        # unconditionally rather than only when cookie_share is set.
+        # unconditionally rather than only when share is set.
 
     # Always set, because build_request_headers() supplies a default Accept
     # even when the caller passed no -H flags at all.
@@ -1188,14 +1220,21 @@ def run_once(
                 ret, num_active = multi.perform()
 
             if not quiet:
+                # num_active guard: see _reused_connection for why a
+                # finished transfer is not judged here.
+                reused = reuse and num_active > 0 and _reused_connection(curl)
                 while pointer < len(LIVE_FIELD_KEYS):
                     key = LIVE_FIELD_KEYS[pointer]
                     if quic and key == "tcp":
                         write_cell(NA_TEXT, field_width(key), color=_col(C_LINENUM))
                         pointer += 1
                         continue
+                    if reused and key in ("dns", "tcp", "tls"):
+                        _write_reused_cell(curl, key)
+                        pointer += 1
+                        continue
                     printed, prev_time = try_print_live_field(
-                        curl, key, prev_time, row_col=rcol
+                        curl, key, prev_time, row_col=rcol, reused=reused
                     )
                     if printed:
                         pointer += 1
@@ -1248,6 +1287,7 @@ def run_once(
     # DNS can hand curl a different first answer, and curl moves on to the next
     # address when one refuses, so record the address curl actually used.
     connected_ip = _connected_ip(curl)
+    reused = reuse and not failed and _reused_connection(curl)
 
     res = {
         "run": run_num,
@@ -1259,7 +1299,8 @@ def run_once(
         "errno": fail_errno,
         "errmsg": fail_errmsg,
         "marker": None,
-        "phases": compute_phase_deltas(curl, quic=quic),
+        "phases": compute_phase_deltas(curl, quic=quic, reused=reused),
+        "reused": reused,
         "code": None,
         "bytes": None,
         "proto": None,
@@ -1350,8 +1391,12 @@ def run_once(
                 write_cell(NA_TEXT, field_width(key), color=_col(C_LINENUM))
                 pointer += 1
                 continue
+            if reused and key in ("dns", "tcp", "tls"):
+                _write_reused_cell(curl, key)
+                pointer += 1
+                continue
             printed, prev_time = try_print_live_field(
-                curl, key, prev_time, row_col=rcol
+                curl, key, prev_time, row_col=rcol, reused=reused
             )
             if not printed:
                 write_empty_cell(key, field_width(key))
@@ -1529,13 +1574,14 @@ def build_pin_resolve(url, pin_value, ip_version):
 # ── result collection ─────────────────────────────────────────────────────────
 
 
-def compute_phase_deltas(curl, quic=False):
+def compute_phase_deltas(curl, quic=False, reused=False):
     """Per-phase deltas (seconds) from libcurl timers, matching the live
     display: DNS, TCP CONNECT, TLS HANDSHAKE, PRE-TRANSFER, 1ST BYTE, plus
     BODY DL and TOTAL. A phase that never happened (e.g. TLS on plain http,
     or anything after a mid-connection failure) comes back as None. UPLOAD
     is included only when main() enabled it for a -d request. With quic,
-    TCP is None and TLS runs from the end of DNS, as in run_once."""
+    TCP is None and TLS runs from the end of DNS, as in run_once. With
+    reused, DNS/TCP/TLS are None and PRE-TRANSFER runs from the start."""
     out = {}
     prev = 0.0
     for key in LIVE_FIELD_KEYS:
@@ -1546,7 +1592,7 @@ def compute_phase_deltas(curl, quic=False):
         # _phase_reached rejects the timers libcurl fills in when a transfer
         # fails, so --json and --prometheus never report a first byte for a
         # connection that was refused.
-        if not raw or raw <= 0 or not _phase_reached(curl, key):
+        if not raw or raw <= 0 or not _phase_reached(curl, key, reused):
             out[key] = None
             continue
         out[key] = max(raw - prev, 0.0)
@@ -1811,9 +1857,28 @@ def print_summary(results):
         lbl = _col(_SUBTEXT0) + label.ljust(14) + end
         sys.stdout.write(lbl + "".join(cell(fmt(v)) for v in computed) + "\n")
 
-    for key, label in _SUMMARY_PHASES:
-        stat_row(label, [r["phases"].get(key) for r in ok], human_time, _cell_time)
-    stat_row("TOTAL_BYTES", [r["bytes"] for r in ok], human_bytes, _cell_bytes)
+    # With --reuse, cold and warm runs measure different things: one pays for
+    # DNS, TCP and TLS, the other does not. Pooled together, the single cold
+    # run lands in max and drags mean and stdev, so each gets its own group.
+    groups = [(None, ok)]
+    if any(r.get("reused") for r in ok):
+        groups = [
+            ("new connection", [r for r in ok if not r.get("reused")]),
+            ("reused connection", [r for r in ok if r.get("reused")]),
+        ]
+    for name, runs in groups:
+        if not runs:
+            continue
+        if name:
+            note = f"{name}, {len(runs)} run{'s' if len(runs) != 1 else ''}"
+            if len(runs) == 1:
+                note += " (every column is that run's value)"
+            sys.stdout.write(_col(C_HEADER) + note + end + "\n")
+        for key, label in _SUMMARY_PHASES:
+            stat_row(
+                label, [r["phases"].get(key) for r in runs], human_time, _cell_time
+            )
+        stat_row("TOTAL_BYTES", [r["bytes"] for r in runs], human_bytes, _cell_bytes)
     sys.stdout.flush()
 
 
@@ -3099,7 +3164,9 @@ EMPTY CELLS
   request (e.g. TLS HANDSHAKE on a plain http:// URL, TCP_CONNECT with
   --http3-only, or REDIRECT when no redirects were followed). A dim/grey
   "-" means the field is empty for any other reason (e.g. truncated by a
-  failure mid-transfer).
+  failure mid-transfer). A dim/grey "reused" in DNS, TCP_CONNECT and
+  TLS_HANDSHAKE means --reuse sent this request on a connection an earlier
+  run opened, so those phases did not happen on it.
 
 COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
   Header row     bold blue
@@ -3252,6 +3319,9 @@ WHAT IT CAN FIND
       runs, so rows are directly comparable. DNS can still drop after
       run 1, but that is the operating system's resolver cache, not this
       tool (see DNS below)
+    - --reuse flips that: run 1 is cold and the rest go out on its open
+      connection, so you see what a client with a warm connection gets.
+      Compare the two with --stats (see --reuse and --stats below)
     - Outlier requests: a single request dramatically slower than the rest
       reveals cold cache misses, JVM garbage collection pauses, or lock
       contention
@@ -3601,11 +3671,60 @@ HTTP/3 SUPPORT
       python3 -c "import pycurl; print(pycurl.version)"    (look for nghttp3)
 
 ANALYSIS, CHECKS, AND EXPORT
+  --reuse
+    Keep the connection open between -c runs instead of opening a new one
+    each time. Run 1 pays for DNS, TCP and TLS as usual. Later runs send
+    their request on the connection it left open, so DNS, TCP_CONNECT and
+    TLS_HANDSHAKE show a dim "reused", and PRE-TRANSFER, 1ST_BYTE and
+    TOTAL_TIME show warm-connection latency: what a browser or a pooled
+    HTTP client sees after its first request.
+
+    If a row shows real DNS/TCP/TLS timings again partway through, the
+    connection was closed in between and a new one was opened. Usual
+    causes: the server's keep-alive timeout, a max-requests-per-connection
+    limit (nginx keepalive_requests), a load balancer idle timeout, or the
+    run before it failed, which always closes the connection.
+
+    Works over h1, h2 and h3. --tls-info and the TLS FAILURE block read the
+    certificate from the run that did the handshake. Cannot be combined
+    with -F/--force-dns. Has no effect with -c 1.
+
   --stats
     Print a percentile summary (min, p50, p90, p95, p99, max, mean, stdev)
     for every phase across the -c N runs. Shown only when at least 2
     requests succeeded, since percentiles need multiple samples; p95/p99
     only become meaningful once you have roughly 20 or more runs.
+
+    Cold and warm with --reuse: the summary splits into two groups under
+    one header, because the two measure different things.
+      new connection     runs that opened their own connection (cold):
+                         DNS, TCP and TLS all happened. Normally just
+                         run 1.
+      reused connection  runs sent on an already-open connection (warm):
+                         no DNS, TCP_CONNECT or TLS_HANDSHAKE rows, since
+                         those phases never ran.
+    Pooled together, the one cold run would become every phase's max and
+    drag mean and stdev with it, and the p50 of a mix describes neither.
+    Failed runs are left out of both groups and counted in the header.
+
+    Each group's heading gives its run count. With 1 run, the heading says
+    "every column is that run's value": min, p50 and max are the same
+    number and stdev is 0, so read it as a single measurement, not a
+    distribution. More than 1 cold run means connections were closed
+    mid-series (see --reuse for the usual causes), which is a finding in
+    itself.
+
+    Reading the two side by side:
+      - cold TOTAL_TIME minus warm TOTAL_TIME is roughly what connection
+        setup costs every new client
+      - warm 1ST_BYTE is the closest this tool gets to server processing
+        time plus one network round trip
+      - if warm and cold 1ST_BYTE are close, the server dominates; if the
+        gap is mostly in TCP and TLS, connection reuse, keep-alive, TLS
+        session tickets or HTTP/3 will help more than server tuning
+
+    Without --reuse every run is cold and there is a single group, as
+    before.
 
     With -S/--stream, a second STREAM GAPS section follows with the same
     columns computed over every inter-chunk gap, pooled across runs.
@@ -3966,7 +4085,14 @@ NOTE ON -p/-P (IP pinning)
         "--force-dns",
         action="store_true",
         help="re-resolve DNS and open a new connection on every redirect hop. "
-        "Separate runs never share either, so this only matters for redirects",
+        "Without --reuse, separate runs never share either, so this only "
+        "matters for redirects",
+    )
+    parser.add_argument(
+        "--reuse",
+        action="store_true",
+        help="keep the connection open between -c runs, so run 1 pays for DNS, "
+        "TCP and TLS and later runs show warm-connection latency",
     )
     parser.add_argument(
         "-p",
@@ -4324,6 +4450,15 @@ NOTE ON -p/-P (IP pinning)
     # -k and --cacert are mutually exclusive in effect: -k discards the trust
     # store entirely, so silently ignoring a --cacert the user bothered to
     # supply would be the wrong kind of quiet. Fail instead.
+    if args.reuse and args.force_dns:
+        sys.stderr.write(
+            "error: --reuse and -F/--force-dns are mutually exclusive.\n"
+            "  -F forces a new connection on every request, which --reuse is there to avoid.\n"
+        )
+        sys.exit(2)
+    if args.reuse and args.prometheus:
+        sys.stderr.write("error: --reuse is not supported with --prometheus yet.\n")
+        sys.exit(2)
     if args.insecure and args.cacert:
         sys.stderr.write(
             "error: -k/--insecure and --cacert are mutually exclusive.\n"
@@ -4511,6 +4646,15 @@ NOTE ON -p/-P (IP pinning)
     def run_probe_cycle(quiet, want_cert):
         """Run args.count probes and return (results, first captured cert)."""
         collected = []
+        share = cookie_share
+        if args.reuse:
+            # A new pool per cycle, closed when the cycle ends, so the first
+            # probe of every cycle is a cold one and no idle connection is
+            # left open against the target in between.
+            share = pycurl.CurlShare()
+            share.setopt(pycurl.SH_SHARE, pycurl.LOCK_DATA_CONNECT)
+            if cookies_active:
+                share.setopt(pycurl.SH_SHARE, pycurl.LOCK_DATA_COOKIE)
         for i in range(1, args.count + 1):
             throttled_before = read_cpu_throttled()
             res = run_once(
@@ -4537,9 +4681,10 @@ NOTE ON -p/-P (IP pinning)
                 cookie_literal=cookie_literal,
                 cookie_file=cookie_file,
                 cookie_jar=args.cookie_jar,
-                cookie_share=cookie_share,
+                share=share,
                 capture_cookies=cookies_active,
                 body_limit=body_limit,
+                reuse=args.reuse,
             )
             throttled_after = read_cpu_throttled()
             res["cpu_throttled"] = (
@@ -4555,6 +4700,8 @@ NOTE ON -p/-P (IP pinning)
             if capture.should_capture(res):
                 capture.write_run(res)
             collected.append(res)
+        if args.reuse:
+            share.close()
         first_cert = next((r["cert"] for r in collected if r.get("cert")), None)
         return collected, first_cert
 

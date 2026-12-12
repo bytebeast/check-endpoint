@@ -179,6 +179,27 @@ def _cdn():
     return handler
 
 
+def _keepalive(answers=None):
+    # Serves every request on one connection until the client hangs up.
+    # answers caps how many get a response; the rest are read and left
+    # waiting, so a run on the reused connection times out at 1ST_BYTE.
+    def handler(conn):
+        served = 0
+        try:
+            while conn.recv(65536):
+                if answers is not None and served >= answers:
+                    time.sleep(30)
+                    return
+                conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+                served += 1
+        except OSError:
+            pass
+        finally:
+            conn.close()
+
+    return handler
+
+
 def _cookies(conn):
     # Sets a session cookie and a one-hour cookie, then answers 204 once the
     # session cookie comes back, so a second run shows whether it was sent.
@@ -244,6 +265,12 @@ def servers(tmp_path_factory):
         except Exception:
             pass
 
+    def tls_keepalive(conn):
+        try:
+            _keepalive()(ctx.wrap_socket(conn, server_side=True))
+        except Exception:
+            pass
+
     return {
         "ok": f"http://127.0.0.1:{_listener(_ok)}/",
         "refused": f"http://127.0.0.1:{_free_port()}/",
@@ -259,6 +286,9 @@ def servers(tmp_path_factory):
         "sse_batched": f"http://127.0.0.1:{_listener(_sse([1, 2, 1]))}/",
         "cdn": f"http://127.0.0.1:{_listener(_cdn())}/",
         "cookies": f"http://127.0.0.1:{_listener(_cookies)}/",
+        "keepalive": f"http://127.0.0.1:{_listener(_keepalive())}/",
+        "keepalive_then_silent": f"http://127.0.0.1:{_listener(_keepalive(1))}/",
+        "tls_keepalive": f"https://127.0.0.1:{_listener(tls_keepalive)}/",
     }
 
 
@@ -332,6 +362,73 @@ def test_tls_info_shows_negotiated_parameters(servers):
     r = run_cli("-k", "--tls-info", servers["tls_bad_cert"], env={"NO_COLOR": "1"})
     tls = next(ln for ln in r.stdout.splitlines() if ln.startswith("  tls:"))
     assert "TLSv1." in tls, tls
+
+
+# --------------------------------------------------------- connection reuse
+
+
+def test_reuse_skips_the_handshake_phases_after_the_first_run(servers):
+    r = run_cli("--reuse", "-c", "3", servers["keepalive"], env={"NO_COLOR": "1"})
+    assert r.returncode == 0, r.stderr
+    first = filled(row_cells(r.stdout, run=1))
+    assert "DNS" in first and "TCP_CONNECT" in first, first
+    for run in (2, 3):
+        cells = {k: v.strip() for k, v in row_cells(r.stdout, run=run).items()}
+        assert cells["DNS"] == "reused", cells
+        assert cells["TCP_CONNECT"] == "reused", cells
+        assert cells["TLS_HANDSHAKE"] == "n/a", cells  # plain http
+        assert cells["1ST_BYTE"] not in ("", "-", "reused"), cells
+        assert cells["HTTP_CODE"] == "200", cells
+
+
+def test_reuse_over_tls_skips_the_handshake_and_keeps_the_certificate(servers):
+    r = run_cli(
+        "-k",
+        "--reuse",
+        "--tls-info",
+        "-c",
+        "2",
+        servers["tls_keepalive"],
+        env={"NO_COLOR": "1"},
+    )
+    assert r.returncode == 0, r.stderr
+    assert "TLS_HANDSHAKE" in filled(row_cells(r.stdout, run=1))
+    assert row_cells(r.stdout, run=2)["TLS_HANDSHAKE"].strip() == "reused"
+    assert "subject:" in r.stdout
+
+
+def test_reuse_failure_on_a_reused_connection_lands_on_first_byte(servers):
+    r = run_cli(
+        "--reuse", "-c", "2", servers["keepalive_then_silent"], env={"NO_COLOR": "1"}
+    )
+    assert r.returncode == 3, r.stderr
+    cells = {k: v.strip() for k, v in row_cells(r.stdout, run=2).items()}
+    assert cells["DNS"] == "reused", cells
+    assert cells["1ST_BYTE"] == "<TO>", cells
+
+
+def test_without_reuse_every_run_opens_its_own_connection(servers):
+    r = run_cli("-c", "2", servers["keepalive"], env={"NO_COLOR": "1"})
+    assert "reused" not in r.stdout
+    assert "TCP_CONNECT" in filled(row_cells(r.stdout, run=2))
+
+
+def test_reuse_stats_split_new_and_reused_connections(servers):
+    r = run_cli(
+        "--reuse", "--stats", "-c", "3", servers["keepalive"], env={"NO_COLOR": "1"}
+    )
+    out = r.stdout
+    new = out.index("new connection, 1 run")
+    warm = out.index("reused connection, 2 runs")
+    assert new < warm
+    assert "TCP_CONNECT" in out[new:warm]
+    assert "TCP_CONNECT" not in out[warm:]
+    assert "1ST_BYTE" in out[warm:]
+
+
+def test_stats_without_reuse_have_no_connection_groups(servers):
+    out = run_cli("--stats", "-c", "2", servers["keepalive"]).stdout
+    assert "new connection" not in out and "reused connection" not in out
 
 
 def test_marker_columns_fit_every_marker():
@@ -545,6 +642,8 @@ def test_exit_1_when_an_assertion_breaches(servers):
     "args",
     [
         ["-k", "--cacert", "x.pem"],
+        ["--reuse", "--force-dns"],
+        ["--reuse", "--prometheus"],
         ["--cacert", "does-not-exist.pem"],
         ["-c", "0"],
         ["-t", "0"],
