@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.6.0 (2026-12-12)
+
+### Features
+
+- add --http3-only for HTTP/3 over QUIC
+
+### Documentation
+
+- cover --http3-only, <QUIC-FAIL> and CPU throttling
+
 ## v3.5.0 (2026-12-12)
 
 ### Features
