@@ -7,6 +7,7 @@ to a throwaway server on 127.0.0.1, so nothing leaves the machine.
 import importlib.util
 import io
 import os
+import re
 import socket
 import ssl
 import subprocess
@@ -135,6 +136,49 @@ def _stall_upload(conn):
     time.sleep(30)
 
 
+def _sse(frames_per_write):
+    # Chunked text/event-stream with a pause between writes, so each write
+    # reaches libcurl as its own chunk. A write with several frames is what a
+    # batching proxy looks like.
+    def handler(conn):
+        try:
+            conn.recv(65536)
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                b"Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+            )
+            for n in frames_per_write:
+                data = b"data: x\n\n" * n
+                conn.sendall(b"%x\r\n%s\r\n" % (len(data), data))
+                time.sleep(0.05)
+            conn.sendall(b"0\r\n\r\n")
+        finally:
+            conn.close()
+
+    return handler
+
+
+def _cdn():
+    # Constant server, a two-hop x-served-by chain whose edge alternates per
+    # request, and a request id that is new every time.
+    seq = iter(range(1 << 30))
+
+    def handler(conn):
+        n = next(seq)
+        try:
+            conn.recv(65536)
+            conn.sendall(
+                b"HTTP/1.1 200 OK\r\nServer: ce-test\r\n"
+                b"X-Served-By: cache-origin, cache-edge-%d\r\n"
+                b"X-Cache: MISS, HIT\r\nX-Request-Id: req-%d\r\n"
+                b"Content-Length: 2\r\nConnection: close\r\n\r\nok" % (n % 2, n)
+            )
+        finally:
+            conn.close()
+
+    return handler
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -187,6 +231,9 @@ def servers(tmp_path_factory):
         "reject_early": f"http://127.0.0.1:{_listener(_reject_early)}/",
         "stall_upload": f"http://127.0.0.1:{_listener(_stall_upload)}/",
         "tls_bad_cert": f"https://127.0.0.1:{_listener(tls)}/",
+        "sse": f"http://127.0.0.1:{_listener(_sse([1, 1, 1, 1]))}/",
+        "sse_batched": f"http://127.0.0.1:{_listener(_sse([1, 2, 1]))}/",
+        "cdn": f"http://127.0.0.1:{_listener(_cdn())}/",
     }
 
 
@@ -374,11 +421,70 @@ def test_exit_1_when_an_assertion_breaches(servers):
         ["-c", "0"],
         ["-t", "0"],
         ["-d", "@does-not-exist.json"],
+        ["--max-total", "fast"],
+        ["--expect-regex", "("],
+        ["--capture-body-limit", "lots"],
+        ["--capture-on", "all", "--prometheus"],
     ],
 )
 def test_exit_2_on_bad_arguments(args):
     # 1 means "an assertion breached"; CI must not confuse a typo with that.
     assert run_cli(*args, "http://127.0.0.1:9/").returncode == 2
+
+
+def test_exit_2_when_capture_dir_cannot_be_created(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("")
+    r = run_cli(
+        "--capture-on",
+        "all",
+        "--capture-dir",
+        str(blocker / "sub"),
+        "http://127.0.0.1:9/",
+    )
+    assert r.returncode == 2
+    assert "cannot create capture directory" in r.stderr
+
+
+# ------------------------------------------------------------- assertions
+
+
+def _ok_res(**phases):
+    return {"failed": False, "code": 200, "phases": phases, "body": b"hello world"}
+
+
+def _cfg(status=None, thresholds=None, expect_body=None, expect_regex=None):
+    return {
+        "status": status,
+        "thresholds": thresholds or {},
+        "expect_body": expect_body,
+        "expect_regex": expect_regex,
+    }
+
+
+@pytest.mark.parametrize(
+    "res,cfg,expected",
+    [
+        (_ok_res(total=0.2), _cfg(thresholds={"total": 0.5}), []),
+        (_ok_res(total=0.6), _cfg(thresholds={"total": 0.5}), ["total"]),
+        # No TLS phase on plain http: a --max-tls limit must not breach.
+        (_ok_res(tls=None), _cfg(thresholds={"tls": 0.1}), []),
+        (_ok_res(), _cfg(expect_body="world"), []),
+        (_ok_res(), _cfg(expect_body="nope"), ["body missing"]),
+        (_ok_res(), _cfg(expect_regex=re.compile(r"h.llo")), []),
+        (_ok_res(), _cfg(expect_regex=re.compile(r"^world")), ["did not match"]),
+        (
+            _ok_res(total=0.6),
+            _cfg(status=404, thresholds={"total": 0.5}, expect_body="nope"),
+            ["status", "total", "body missing"],
+        ),
+    ],
+)
+def test_evaluate_assertions(res, cfg, expected):
+    fails = ce.evaluate_assertions(res, cfg)
+    assert len(fails) == len(expected), fails
+    for fail, needle in zip(fails, expected):
+        assert needle in fail
 
 
 # ---------------------------------------------------------- request headers
@@ -523,6 +629,76 @@ def test_capture_dir_defaults_to_ce_capture(tmp_path):
     assert (session / "1.out").is_file()
 
 
+@pytest.mark.parametrize(
+    "mode,failed,asserted,expected",
+    [
+        ("never", True, True, False),
+        ("all", False, False, True),
+        ("error", True, False, True),
+        ("error", False, True, False),
+        ("assert", False, True, True),
+        ("assert", True, False, False),
+        ("failed", True, False, True),
+        ("failed", False, True, True),
+        ("failed", False, False, False),
+    ],
+)
+def test_should_capture(mode, failed, asserted, expected):
+    w = ce.CaptureWriter(mode, "unused", "http://x/", ["x"], None)
+    res = {"failed": failed, "_assert_fails": ["x"] if asserted else []}
+    assert w.should_capture(res) is expected
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("512", 512),
+        ("100B", 100),
+        ("256K", 256 * 1024),
+        (" 1.5k ", 1536),
+        ("2MB", 2 * 1024**2),
+        ("1MiB", 1024**2),
+        ("1G", 1024**3),
+    ],
+)
+def test_parse_size(text, expected):
+    assert ce.parse_size(text) == expected
+
+
+@pytest.mark.parametrize("text", ["lots", "", "-1K"])
+def test_parse_size_rejects(text):
+    with pytest.raises(ValueError):
+        ce.parse_size(text)
+
+
+@pytest.mark.parametrize(
+    "argv,expected",
+    [
+        ([], ""),
+        (
+            ["ce", "-H", "Authorization: Bearer x", "http://x/"],
+            "ce -H 'Authorization: <redacted>' http://x/",
+        ),
+        (["ce", "-H", "Accept: a/b"], "ce -H 'Accept: a/b'"),
+        (["ce", "--header=X-Api-Key: k"], "ce '--header=X-Api-Key: <redacted>'"),
+        (["ce", "-HCookie: s=1"], "ce '-HCookie: <redacted>'"),
+        (["ce", "-b", "s=1"], "ce -b '<redacted>'"),
+        # A cookie file path is useful and holds no secret itself.
+        (["ce", "-b", "jar.txt"], "ce -b jar.txt"),
+        (["ce", "--cookie=s=1"], "ce '--cookie=<redacted>'"),
+    ],
+)
+def test_command_statement_redacts_secrets(argv, expected):
+    assert ce.build_command_statement(argv) == expected
+
+
+def test_command_statement_keeps_secrets_when_asked():
+    argv = ["ce", "-H", "Authorization: Bearer x", "-b", "s=1"]
+    assert ce.build_command_statement(argv, redact=False) == (
+        "ce -H 'Authorization: Bearer x' -b s=1"
+    )
+
+
 # ------------------------------------------------------------- ip column
 
 
@@ -557,11 +733,147 @@ def test_ip_is_the_address_curl_connected_to(servers):
     assert res["ip"] == "127.0.0.1"
 
 
+def test_pin_ip_resolves_the_url_host_to_the_given_address():
+    assert ce.build_pin_resolve("http://example.com:8080/x", "10.0.0.1", "4") == (
+        ["example.com:8080:10.0.0.1"],
+        "10.0.0.1",
+        "example.com",
+    )
+
+
+@pytest.mark.parametrize(
+    "url,pin,code",
+    [
+        ("http://", "10.0.0.1", 2),
+        # Same exit as a <DNS-FAIL> row: the request could not happen.
+        ("http://ce-test.invalid/", "auto", 3),
+    ],
+)
+def test_pin_ip_exits_when_it_cannot_pin(url, pin, code):
+    with pytest.raises(SystemExit) as exc:
+        ce.build_pin_resolve(url, pin, "4")
+    assert exc.value.code == code
+
+
 def test_local_port_is_recorded_only_with_a_connection(servers):
     ok = ce.run_once(1, servers["ok"], 2, quiet=True)
     assert 0 < ok["local_port"] < 65536
     refused = ce.run_once(1, servers["refused"], 2, quiet=True)
     assert refused["local_port"] is None
+
+
+# ----------------------------------------------------------- stream mode
+
+STREAM_COLS = [*COLS, "CHUNKS", "AVG_GAP", "MAX_GAP"]
+
+
+@pytest.mark.parametrize(
+    "scenario,frames,batched",
+    [("sse", [1, 1, 1, 1], False), ("sse_batched", [1, 2, 1], True)],
+)
+def test_stream_mode_times_chunks_and_events(servers, scenario, frames, batched):
+    r = run_cli("-S", "--stats", "-c", "2", servers[scenario])
+    assert r.returncode == 0, r.stdout + r.stderr
+    cells = filled(row_cells(r.stdout, STREAM_COLS))
+    assert cells["CHUNKS"] == str(len(frames))
+    assert {"AVG_GAP", "MAX_GAP"} <= cells.keys()
+    gaps = 2 * (len(frames) - 1)
+    events = 2 * sum(frames)
+    assert (
+        f"({gaps} gaps from 2 streams, {len(frames)} chunks, {events} SSE events)"
+        in r.stdout
+    )
+    assert "CHUNK_GAP" in r.stdout
+    # EVENT_GAP only appears when some chunk carried more than one frame.
+    assert ("EVENT_GAP" in r.stdout) == batched
+    assert "worst single gap" in r.stdout
+
+
+def test_stream_mode_single_chunk_has_no_gaps(servers):
+    r = run_cli("-S", "--stats", "-c", "2", servers["ok"])
+    cells = filled(row_cells(r.stdout, STREAM_COLS))
+    assert cells["CHUNKS"] == "1"
+    assert "AVG_GAP" not in cells
+    assert "STREAM GAPS" not in r.stdout
+
+
+# ---------------------------------------------------------- server hints
+
+
+def test_server_hints_classify_headers_across_runs(servers):
+    r = run_cli(
+        "-c",
+        "4",
+        "--server-hints",
+        "--show-headers",
+        "--capture-header",
+        "X-Missing",
+        servers["cdn"],
+    )
+    out = r.stdout
+    assert "constant     server: ce-test" in out
+    assert "varied       x-served-by(final): 2 distinct" in out
+    assert "[2 hops in chain]" in out
+    assert "per-request  x-request-id: 4 distinct" in out
+    # A --capture-header that never shows up stays visible as missing.
+    assert "constant     x-missing: -" in out
+    assert "pass --full-cdn" in out
+    assert "cache: HIT (via x-cache)" in out
+
+
+@pytest.mark.parametrize(
+    "headers,expected",
+    [
+        ({"x-cache": "MISS, HIT"}, "HIT (via x-cache)"),
+        ({"cf-cache-status": "MISS"}, "MISS (via cf-cache-status)"),
+        ({"x-cache-status": "BYPASS", "age": "30"}, "likely HIT (age=30)"),
+        ({"server": "x"}, None),
+    ],
+)
+def test_detect_cache(headers, expected):
+    assert ce._detect_cache(headers) == expected
+
+
+def _hdr_res(run, headers, failed=False):
+    return {"run": run, "failed": failed, "headers": headers, "ip": "10.0.0.1"}
+
+
+def test_full_cdn_shows_the_whole_chain(monkeypatch, capsys):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    results = [_hdr_res(i, {"via": "1.1 a, 1.1 b"}) for i in (1, 2)]
+    ce.print_provenance_summary(results, True, [], full_cdn=True)
+    out = capsys.readouterr().out
+    assert "[--full-cdn: full hop chain]" in out
+    assert "constant     via: 1.1 a, 1.1 b" in out
+    assert "(final)" not in out
+
+
+@pytest.mark.parametrize(
+    "results,want_hints,user_keys,message",
+    [
+        ([_hdr_res(1, {"content-type": "x"})], True, [], "no server-identifying"),
+        ([_hdr_res(1, None, failed=True)], False, ["x-a"], "did every request fail"),
+    ],
+)
+def test_provenance_explains_an_empty_summary(
+    monkeypatch, capsys, results, want_hints, user_keys, message
+):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ce.print_provenance_summary(results, want_hints, user_keys)
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "results,message",
+    [
+        ([_hdr_res(1, None, failed=True)], "(no headers captured)"),
+        ([_hdr_res(1, {"x-other": "1"})], "(none of the common headers were present)"),
+    ],
+)
+def test_headers_block_explains_an_empty_block(monkeypatch, capsys, results, message):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ce.print_headers_block(results)
+    assert message in capsys.readouterr().out
 
 
 # ------------------------------------------------------------ prometheus
