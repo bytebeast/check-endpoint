@@ -393,6 +393,22 @@ def test_alt_svc_h3_hint_when_https_ran_without_http3(servers):
     assert "--http3-only" in r.stderr
 
 
+@pytest.mark.parametrize(
+    "has_http3,expected",
+    [
+        (True, "add --http3-only to measure it"),
+        (False, "this libcurl has no HTTP/3, so --http3-only cannot measure it here"),
+    ],
+)
+def test_alt_svc_note_only_suggests_http3_only_when_it_can_work(
+    monkeypatch, has_http3, expected
+):
+    monkeypatch.setattr(ce, "_HAS_HTTP3", has_http3)
+    note = ce._alt_svc_note('h3=":443"')
+    assert note.startswith('note: the server advertises HTTP/3 (alt-svc: h3=":443"); ')
+    assert note.endswith(expected + "\n")
+
+
 @pytest.mark.parametrize("scenario", ["alt_svc", "ok"])
 def test_no_alt_svc_hint_on_plain_http_or_without_the_header(servers, scenario):
     assert "advertises HTTP/3" not in run_cli(servers[scenario]).stderr

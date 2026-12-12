@@ -1497,6 +1497,16 @@ def run_once(
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
+def _alt_svc_note(advertised):
+    """The stderr note for a run that used h1/h2 against a server advertising
+    h3. Only suggests --http3-only when this libcurl can do it: PyPI's pycurl
+    wheel, and so the CLI image, has no HTTP/3, and there the flag exits 2."""
+    head = f"note: the server advertises HTTP/3 (alt-svc: {advertised}); "
+    if _HAS_HTTP3:
+        return head + "add --http3-only to measure it\n"
+    return head + "this libcurl has no HTTP/3, so --http3-only cannot measure it here\n"
+
+
 def resolve_data_arg(raw):
     if raw.startswith("@"):
         path = raw[1:]
@@ -4882,10 +4892,7 @@ NOTE ON -p/-P (IP pinning)
         None,
     )
     if advertised and args.url.lower().startswith("https://"):
-        sys.stderr.write(
-            f"note: the server advertises HTTP/3 (alt-svc: {advertised}); "
-            "add --http3-only to measure it\n"
-        )
+        sys.stderr.write(_alt_svc_note(advertised))
 
     # Before the exit below, so the capture index is finalised and the path is
     # reported even on a failing run - which is exactly the run you captured.
