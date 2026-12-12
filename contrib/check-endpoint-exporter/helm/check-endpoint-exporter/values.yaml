@@ -45,12 +45,14 @@ serviceMonitor:
   labels: {}
   relabelings: []
   metricRelabelings: []
+# No CPU limit, on purpose. CFS throttling deschedules the prober mid-probe
+# and that delay is reported as network latency. Memory limits don't skew
+# timings, so that one stays.
 resources:
   requests:
     cpu: 25m
     memory: 32Mi
   limits:
-    cpu: 100m
     memory: 64Mi
 podAnnotations: {}
 podLabels: {}
