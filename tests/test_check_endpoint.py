@@ -200,6 +200,17 @@ def _keepalive(answers=None):
     return handler
 
 
+def _alt_svc(conn):
+    try:
+        conn.recv(65536)
+        conn.sendall(
+            b'HTTP/1.1 200 OK\r\nAlt-Svc: h3=":443"; ma=86400\r\n'
+            b"Content-Length: 2\r\nConnection: close\r\n\r\nok"
+        )
+    finally:
+        conn.close()
+
+
 def _cookies(conn):
     # Sets a session cookie and a one-hour cookie, then answers 204 once the
     # session cookie comes back, so a second run shows whether it was sent.
@@ -265,6 +276,12 @@ def servers(tmp_path_factory):
         except Exception:
             pass
 
+    def tls_alt_svc(conn):
+        try:
+            _alt_svc(ctx.wrap_socket(conn, server_side=True))
+        except Exception:
+            pass
+
     def tls_keepalive(conn):
         try:
             _keepalive()(ctx.wrap_socket(conn, server_side=True))
@@ -289,6 +306,8 @@ def servers(tmp_path_factory):
         "keepalive": f"http://127.0.0.1:{_listener(_keepalive())}/",
         "keepalive_then_silent": f"http://127.0.0.1:{_listener(_keepalive(1))}/",
         "tls_keepalive": f"https://127.0.0.1:{_listener(tls_keepalive)}/",
+        "alt_svc": f"http://127.0.0.1:{_listener(_alt_svc)}/",
+        "tls_alt_svc": f"https://127.0.0.1:{_listener(tls_alt_svc)}/",
     }
 
 
@@ -362,6 +381,21 @@ def test_tls_info_shows_negotiated_parameters(servers):
     r = run_cli("-k", "--tls-info", servers["tls_bad_cert"], env={"NO_COLOR": "1"})
     tls = next(ln for ln in r.stdout.splitlines() if ln.startswith("  tls:"))
     assert "TLSv1." in tls, tls
+
+
+# ------------------------------------------------------------- alt-svc hint
+
+
+def test_alt_svc_h3_hint_when_https_ran_without_http3(servers):
+    r = run_cli("-k", servers["tls_alt_svc"])
+    assert r.returncode == 0, r.stderr
+    assert 'advertises HTTP/3 (alt-svc: h3=":443"; ma=86400)' in r.stderr
+    assert "--http3-only" in r.stderr
+
+
+@pytest.mark.parametrize("scenario", ["alt_svc", "ok"])
+def test_no_alt_svc_hint_on_plain_http_or_without_the_header(servers, scenario):
+    assert "advertises HTTP/3" not in run_cli(servers[scenario]).stderr
 
 
 # --------------------------------------------------------- connection reuse
