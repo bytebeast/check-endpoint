@@ -29,6 +29,8 @@ jobs:
       - name: Install libcurl headers
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
 
-      - run: pip install -r requirements.txt pytest
+      - run: pip install -r requirements.txt pytest coverage
 
-      - run: python -m pytest
+      # Fails the job below fail_under in pyproject.toml.
+      - run: python -m coverage run -m pytest
+      - run: python -m coverage combine -q && python -m coverage report
