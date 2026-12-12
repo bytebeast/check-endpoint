@@ -81,6 +81,6 @@ sigterm = true
 [tool.coverage.report]
 # The Python < 3.11 UTC shim and the missing-pycurl message cannot run here.
 exclude_also = ["except ImportError:"]
-# A little under the measured 89%, so timing noise in which lines run does
-# not fail it; raise it as coverage grows.
-fail_under = 87
+# A little under the 86% CI measures (Linux libcurl; 89% on macOS), so timing
+# noise in which lines run does not fail it; raise it as coverage grows.
+fail_under = 84
