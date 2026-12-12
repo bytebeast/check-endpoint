@@ -3548,7 +3548,9 @@ HTTP/2 SUPPORT
     when built with nghttp2, so PROTO often shows h2 without this flag.
     --http2 makes the request explicit and fails fast if nghttp2 is missing.
 
-    Requires libcurl built with nghttp2. Check with: curl --version | grep HTTP2
+    Requires libcurl built with nghttp2. Check the libcurl pycurl actually
+    loads, which may not be the system curl's:
+      python3 -c "import pycurl; print(pycurl.version)"    (look for nghttp2)
 
   --http2-prior-knowledge
     Send HTTP/2 frames directly over a plain http:// connection without TLS
@@ -3574,7 +3576,9 @@ HTTP/3 SUPPORT
     blocks UDP/443, never completes the handshake: expect <TO> or
     <QUIC-FAIL> in TLS_HANDSHAKE.
 
-    Requires libcurl built with HTTP/3. Check with: curl --version | grep HTTP3
+    Requires libcurl built with HTTP/3, which PyPI's prebuilt pycurl wheels
+    are not. Check the libcurl pycurl actually loads:
+      python3 -c "import pycurl; print(pycurl.version)"    (look for nghttp3)
 
 ANALYSIS, CHECKS, AND EXPORT
   --stats
@@ -4318,16 +4322,16 @@ NOTE ON -p/-P (IP pinning)
             sys.stderr.write(
                 "error: --http2 requested but your libcurl was not built with nghttp2.\n\n"
                 "Diagnose:\n"
-                '  python3 -c "import pycurl; print(pycurl.version_info())"\n'
-                "  curl --version | grep HTTP2\n\n"
+                '  python3 -c "import pycurl; print(pycurl.version)"   (look for nghttp2)\n\n'
                 "Fix on macOS (Homebrew):\n"
                 "  brew install curl nghttp2\n"
                 "  pip uninstall pycurl\n"
                 "  PYCURL_CURL_CONFIG=$(brew --prefix curl)/bin/curl-config \\\n"
-                "    pip install --no-cache-dir --compile pycurl\n\n"
+                "    pip install --no-cache-dir --no-binary pycurl pycurl\n\n"
                 "Fix on Linux (Debian/Ubuntu):\n"
                 "  sudo apt install libcurl4-openssl-dev libnghttp2-dev\n"
-                "  pip uninstall pycurl && pip install --no-cache-dir pycurl\n"
+                "  pip uninstall pycurl\n"
+                "  pip install --no-cache-dir --no-binary pycurl pycurl\n"
             )
             sys.exit(2)
         http_version = pycurl.CURL_HTTP_VERSION_2TLS
@@ -4348,14 +4352,14 @@ NOTE ON -p/-P (IP pinning)
             sys.stderr.write(
                 "error: --http3-only requested but your libcurl was not built with HTTP/3.\n\n"
                 "Diagnose:\n"
-                '  python3 -c "import pycurl; print(pycurl.version)"\n'
-                "  curl --version | grep HTTP3\n\n"
-                "Many distribution libcurl packages are built without it. Homebrew's\n"
-                "curl includes it (ngtcp2 + nghttp3):\n"
+                '  python3 -c "import pycurl; print(pycurl.version)"   (look for nghttp3)\n\n'
+                "PyPI's prebuilt pycurl wheels and many distribution libcurl packages\n"
+                "are built without it. Homebrew's curl includes it (ngtcp2 + nghttp3);\n"
+                "build pycurl from source against it:\n"
                 "  brew install curl\n"
                 "  pip uninstall pycurl\n"
                 "  PYCURL_CURL_CONFIG=$(brew --prefix curl)/bin/curl-config \\\n"
-                "    pip install --no-cache-dir --compile pycurl\n"
+                "    pip install --no-cache-dir --no-binary pycurl pycurl\n"
             )
             sys.exit(2)
         http_version = HTTP_VERSION_3ONLY
