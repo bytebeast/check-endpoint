@@ -1596,7 +1596,7 @@ or scrape annotations) and example alert rules.
 | `TOTAL_TIME`    | End-to-end wall-clock time including all redirects (the only cumulative column)                                                                                                         |
 | `HTTP_CODE`     | HTTP response status code                                                                                                                                                               |
 | `TOTAL_BYTES`   | Response body size received                                                                                                                                                             |
-| `PROTO`         | HTTP version actually used - `h1` (HTTP/1.1), `h1.0` (HTTP/1.0), `h2` (HTTP/2), or `h3` (HTTP/3). Teal for h2, dim for h1.                                                              |
+| `PROTO`         | HTTP version actually used - `h1` (HTTP/1.1), `h1.0` (HTTP/1.0), `h2` (HTTP/2), or `h3` (HTTP/3). Teal for h2 and h3, dim for h1.                                                       |
 | `CHUNKS`        | _(only with `-S`)_ Number of chunks the response body arrived in                                                                                                                        |
 | `AVG_GAP`       | _(only with `-S`)_ Average time between consecutive chunks, excluding the first chunk's arrival (already covered by 1ST_BYTE and the columns before it); `n/a` with fewer than 2 chunks |
 | `MAX_GAP`       | _(only with `-S`)_ Longest of those inter-chunk gaps - a high `MAX_GAP` relative to `AVG_GAP` reveals a mid-stream stall; `n/a` with fewer than 2 chunks                                |
