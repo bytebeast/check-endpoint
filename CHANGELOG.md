@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.7.0 (2026-12-12)
+
+### Features
+
+- **tls-info**: show negotiated TLS version, cipher and group
+- **cli**: add --reuse to measure warm connections across runs
+- **exporter**: support --reuse with cold and warm metric series
+
+### Documentation
+
+- **images**: fit the social preview inside GitHub's banner crop
+
 ## v3.6.2 (2026-12-12)
 
 ### Bug Fixes
