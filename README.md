@@ -554,6 +554,9 @@ run, typically a trace or request id).
 - **libcurl built with nghttp2** - only needed for `--http2`. Check with
   `curl --version | grep -i HTTP2`; without it, `--http2` exits with code `2`
   and prints how to rebuild.
+- **libcurl built with HTTP/3** - only needed for `--http3-only`. Check with
+  `curl --version | grep -i HTTP3`. Homebrew's curl has it; many distribution
+  packages don't. Without it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -1066,6 +1069,7 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 | `--show-cookies`                                | After the run, print every cookie sent or received (name, value, domain/path, flags, expiry) across all `-c N` runs                                                                                   |
 | `--http2`                                       | Request HTTP/2 via ALPN (HTTPS); falls back to HTTP/1.1 if unsupported                                                                                                                                |
 | `--http2-prior-knowledge`                       | Send HTTP/2 over cleartext `http://` (h2c); only when the server is known to speak it                                                                                                                 |
+| `--http3-only`                                  | Request HTTP/3 over QUIC with no TCP fallback (`https://` only); `TCP_CONNECT` shows `n/a` and `TLS_HANDSHAKE` covers the whole QUIC handshake                                                        |
 | `--no-color`                                    | Disable colors (they are already off when output is not a terminal or `NO_COLOR` is set)
 | `--stats`                                       | Print a percentile summary (min/p50/p90/p95/p99/max/mean/stdev) per phase; needs `-c 2` or more. With `-S`, adds a `STREAM GAPS` footer over inter-chunk gaps, which works from `-c 1`                 |
 | `--assert-status CODE`                          | Fail (exit 1) if the HTTP status is not `CODE`                                                                                                                                                        |

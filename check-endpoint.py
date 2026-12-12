@@ -83,6 +83,13 @@ DEFAULT_ACCEPT = "*/*"
 # back to HTTP/1.1 without an error). Use this flag to warn the user early.
 _HAS_HTTP2 = bool(pycurl.version_info()[4] & (1 << 16))
 
+# CURL_VERSION_HTTP3 feature bit - set when libcurl was built with a QUIC
+# stack (e.g. ngtcp2 + nghttp3). Without it, libcurl rejects HTTP/3 requests.
+_HAS_HTTP3 = bool(pycurl.version_info()[4] & (1 << 25))
+# CURL_HTTP_VERSION_3ONLY from curl.h. Numeric because the pycurl the images
+# pin has not been checked for the named constant.
+HTTP_VERSION_3ONLY = 31
+
 USER_AGENTS = {
     "chrome": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -375,6 +382,7 @@ ERROR_MARKERS = {
     pycurl.E_URL_MALFORMAT: "<BAD-URL>",
     pycurl.E_LOGIN_DENIED: "<AUTH-FAIL>",
     pycurl.E_REMOTE_ACCESS_DENIED: "<DENIED>",
+    96: "<QUIC-FAIL>",  # CURLE_QUIC_CONNECT_ERROR, no pycurl constant
 }
 
 # Derived from the table above rather than restated, so adding a fifth TLS
@@ -1147,6 +1155,10 @@ def run_once(
 
     pointer = 0
     prev_time = 0.0
+    # libcurl sets CONNECT_TIME partway through the QUIC handshake, but there
+    # is no TCP connect, so TCP_CONNECT is n/a and TLS_HANDSHAKE covers the
+    # whole handshake from the end of DNS.
+    quic = http_version == HTTP_VERSION_3ONLY
     failed = False
     fail_errno = None
     fail_errmsg = None
@@ -1160,6 +1172,10 @@ def run_once(
             if not quiet:
                 while pointer < len(LIVE_FIELD_KEYS):
                     key = LIVE_FIELD_KEYS[pointer]
+                    if quic and key == "tcp":
+                        write_cell(NA_TEXT, field_width(key), color=_col(C_LINENUM))
+                        pointer += 1
+                        continue
                     printed, prev_time = try_print_live_field(
                         curl, key, prev_time, row_col=rcol
                     )
@@ -1225,7 +1241,7 @@ def run_once(
         "errno": fail_errno,
         "errmsg": fail_errmsg,
         "marker": None,
-        "phases": compute_phase_deltas(curl),
+        "phases": compute_phase_deltas(curl, quic=quic),
         "code": None,
         "bytes": None,
         "proto": None,
@@ -1312,6 +1328,10 @@ def run_once(
     if not quiet:
         while pointer < len(LIVE_FIELD_KEYS):
             key = LIVE_FIELD_KEYS[pointer]
+            if quic and key == "tcp":
+                write_cell(NA_TEXT, field_width(key), color=_col(C_LINENUM))
+                pointer += 1
+                continue
             printed, prev_time = try_print_live_field(
                 curl, key, prev_time, row_col=rcol
             )
@@ -1491,15 +1511,19 @@ def build_pin_resolve(url, pin_value, ip_version):
 # ── result collection ─────────────────────────────────────────────────────────
 
 
-def compute_phase_deltas(curl):
+def compute_phase_deltas(curl, quic=False):
     """Per-phase deltas (seconds) from libcurl timers, matching the live
     display: DNS, TCP CONNECT, TLS HANDSHAKE, PRE-TRANSFER, 1ST BYTE, plus
     BODY DL and TOTAL. A phase that never happened (e.g. TLS on plain http,
     or anything after a mid-connection failure) comes back as None. UPLOAD
-    is included only when main() enabled it for a -d request."""
+    is included only when main() enabled it for a -d request. With quic,
+    TCP is None and TLS runs from the end of DNS, as in run_once."""
     out = {}
     prev = 0.0
     for key in LIVE_FIELD_KEYS:
+        if quic and key == "tcp":
+            out[key] = None
+            continue
         raw = RAW_TIME_GETTERS[key](curl)
         # _phase_reached rejects the timers libcurl fills in when a transfer
         # fails, so --json and --prometheus never report a first byte for a
@@ -3005,8 +3029,10 @@ FIELDS REPORTED (in column order)
                  refused address it skipped), the row ends with
                  "(connected: IP)" and that address is the one measured
   DNS            time spent on DNS lookup (that phase only)
-  TCP_CONNECT    time spent on the TCP handshake (that phase only)
-  TLS_HANDSHAKE  time spent on the TLS handshake (blank for plain http://)
+  TCP_CONNECT    time spent on the TCP handshake (that phase only; n/a
+                 with --http3-only, which has no TCP)
+  TLS_HANDSHAKE  time spent on the TLS handshake (blank for plain http://;
+                 the whole QUIC handshake with --http3-only)
   PRE-TRANSFER   time from connect-ready to request-send-ready
   1ST_BYTE       time from request sent to first byte of the response body
   REDIRECT       redirects followed: count and total time (blank if none).
@@ -3519,6 +3545,21 @@ HTTP/2 SUPPORT
     TCP + TLS cost even over HTTP/2. HTTP/2's connection reuse and
     multiplexing are not visible across runs here.
 
+HTTP/3 SUPPORT
+  --http3-only
+    Request HTTP/3 over QUIC (UDP) with no fallback to TCP. Like curl's
+    --http3-only; there is no fallback mode because which transport wins
+    is only known at the first byte, too late for the live TCP and TLS
+    cells.
+
+    QUIC does its transport and TLS handshakes together, so TCP_CONNECT
+    shows n/a and TLS_HANDSHAKE is the whole QUIC handshake, measured from
+    the end of DNS. A server that does not speak HTTP/3, or a network that
+    blocks UDP/443, never completes the handshake: expect <TO> or
+    <QUIC-FAIL> in TLS_HANDSHAKE.
+
+    Requires libcurl built with HTTP/3. Check with: curl --version | grep HTTP3
+
 ANALYSIS, CHECKS, AND EXPORT
   --stats
     Print a percentile summary (min, p50, p90, p95, p99, max, mean, stdev)
@@ -3819,6 +3860,16 @@ NOTE ON -p/-P (IP pinning)
         help=(
             "send HTTP/2 frames directly on a plain http:// connection (h2c, RFC 7540 §3.4). "
             "Only use when the server is known to speak HTTP/2 cleartext."
+        ),
+    )
+    http_group.add_argument(
+        "--http3-only",
+        dest="http3_only",
+        action="store_true",
+        help=(
+            "request HTTP/3 over QUIC with no fallback to TCP (https:// only). "
+            "TCP_CONNECT shows n/a and TLS_HANDSHAKE covers the QUIC handshake. "
+            "Requires libcurl built with HTTP/3."
         ),
     )
 
@@ -4269,6 +4320,27 @@ NOTE ON -p/-P (IP pinning)
             )
             sys.exit(2)
         http_version = pycurl.CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE
+    elif getattr(args, "http3_only", False):
+        if not args.url.lower().startswith("https://"):
+            sys.stderr.write(
+                "error: --http3-only needs an https:// URL; HTTP/3 always runs over TLS.\n"
+            )
+            sys.exit(2)
+        if not _HAS_HTTP3:
+            sys.stderr.write(
+                "error: --http3-only requested but your libcurl was not built with HTTP/3.\n\n"
+                "Diagnose:\n"
+                '  python3 -c "import pycurl; print(pycurl.version)"\n'
+                "  curl --version | grep HTTP3\n\n"
+                "Many distribution libcurl packages are built without it. Homebrew's\n"
+                "curl includes it (ngtcp2 + nghttp3):\n"
+                "  brew install curl\n"
+                "  pip uninstall pycurl\n"
+                "  PYCURL_CURL_CONFIG=$(brew --prefix curl)/bin/curl-config \\\n"
+                "    pip install --no-cache-dir --compile pycurl\n"
+            )
+            sys.exit(2)
+        http_version = HTTP_VERSION_3ONLY
 
     # Build assertion config (only active if any assertion flag was set).
     def _dur_or_exit(val, flag):
