@@ -564,7 +564,8 @@ run, typically a trace or request id).
   and prints how to rebuild.
 - **libcurl built with HTTP/3** - only needed for `--http3-only`. Check with
   `curl --version | grep -i HTTP3`. Homebrew's curl has it; many distribution
-  packages don't. Without it, `--http3-only` exits with code `2`.
+  packages don't, including the Debian libcurl in the container images. Without
+  it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -848,7 +849,9 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 ```
 
 The image is the same script with pycurl already compiled against Debian's
-libcurl, so every platform caveat above is handled for you.
+libcurl, so every platform caveat above is handled for you. The one thing it
+can't do is HTTP/3: Debian's libcurl is built without it, so `--http3-only`
+needs a local install against a libcurl that has it.
 
 Probing from inside a cluster measures a genuinely different path, which is the
 point, but two Kubernetes defaults will distort the numbers if you don't know
