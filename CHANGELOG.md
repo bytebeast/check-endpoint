@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.8.0 (2026-12-12)
+
+### Features
+
+- **cli**: note when a server advertises HTTP/3 that was not used
+
 ## v3.7.0 (2026-12-12)
 
 ### Features
