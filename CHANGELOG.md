@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.6.2 (2026-12-12)
+
+### Bug Fixes
+
+- **cli**: make the HTTP/2 and HTTP/3 rebuild advice force a source build
+
+### Documentation
+
+- lead install docs with pycurl wheels and refresh images
+
+<!-- also in this release: build -->
+
 ## v3.6.1 (2026-12-12)
 
 ### Bug Fixes
