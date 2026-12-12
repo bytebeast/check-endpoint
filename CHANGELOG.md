@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.5.0 (2026-12-12)
+
+### Features
+
+- warn when cgroup CPU throttling skews timings
+
+### Bug Fixes
+
+- **exporter**: drop CPU limit so throttling doesn't skew timings
+
+<!-- also in this release: ci, test -->
+
 ## v3.4.1 (2026-12-09)
 
 ### Bug Fixes
