@@ -437,6 +437,13 @@ The most diagnostic column in the table.
   an HTTP/3-capable endpoint shows `h2` without the flag. The flag needs a
   libcurl built with HTTP/3 (ngtcp2 + nghttp3): Homebrew's curl has it, many
   distribution packages don't
+- **HTTP/3 advertised but not used** - when an `https://` response carries an
+  `h3` entry in its `Alt-Svc` header and the run used `h1` or `h2`, a note on
+  stderr after the table says so and shows the header, for example
+  `note: the server advertises HTTP/3 (alt-svc: h3=":443"; ma=86400); add
+  --http3-only to measure it`. An entry naming a different host or port means
+  the h3 endpoint is elsewhere, so `--http3-only` against the same URL may still
+  fail
 
 ### `[CHUNKS]` `[AVG_GAP]` `[MAX_GAP]` - Streaming responses (SSE / chunked transfer)
 

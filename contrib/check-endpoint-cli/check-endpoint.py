@@ -502,6 +502,8 @@ RAW_TIME_GETTERS = {
 
 
 _TLS_SCHEMES = ("https://", "ftps://", "imaps://", "pop3s://", "smtps://", "ldaps://")
+# An h3 entry in Alt-Svc, including draft versions such as h3-29="...".
+_ALT_SVC_H3 = re.compile(rb'\bh3(?:-\d+)?="')
 
 
 def _tls_applies(curl):
@@ -1066,7 +1068,9 @@ def run_once(
     curl.setopt(curl.WRITEFUNCTION, _write_cb)
 
     header_lines = []
-    if capture_headers or stream_mode:
+    alt_svc_h3 = [None]
+    # Not quiet: the Alt-Svc hint after the table needs every run's headers.
+    if capture_headers or stream_mode or not quiet:
 
         def _header_cb(line):
             if capture_headers:
@@ -1074,6 +1078,12 @@ def run_once(
                     header_lines.append(line.decode("iso-8859-1"))
                 except Exception:
                     pass
+            # A status line starts a new header block, so on a redirect chain
+            # only the final response's Alt-Svc counts.
+            if line[:5] == b"HTTP/":
+                alt_svc_h3[0] = None
+            elif line[:8].lower() == b"alt-svc:" and _ALT_SVC_H3.search(line):
+                alt_svc_h3[0] = line[8:].decode("iso-8859-1", "replace").strip()
             # -S needs to know whether the body is actually an SSE stream
             # before it starts scanning chunks for frame terminators. Two
             # reasons this can't just be assumed. Correctness: a chunked
@@ -1327,6 +1337,7 @@ def run_once(
         # endpoint looks identical to one from a healthy endpoint.
         "insecure": insecure,
         "cookies": get_cookie_jar(curl) if cookies_wanted else None,
+        "alt_svc_h3": alt_svc_h3[0],
     }
 
     if failed:
@@ -3563,7 +3574,10 @@ WHAT IT CAN FIND
       means an old proxy in the path, and HTTP/1.0 disables keep-alive by
       default
     - h3 only appears with --http3-only: by default libcurl does not try
-      HTTP/3, so an HTTP/3-capable endpoint shows h2 without the flag
+      HTTP/3, so an HTTP/3-capable endpoint shows h2 without the flag. When
+      an https:// response advertises h3 in its Alt-Svc header and the run
+      used h1 or h2, a note on stderr after the table says so, with the
+      header value
 
   [CHUNKS] [AVG_GAP] [MAX_GAP] Streaming responses (-S/--stream only)
     Without -S, a streaming response is still measured meaningfully:
@@ -3719,6 +3733,12 @@ HTTP/3 SUPPORT
     the end of DNS. A server that does not speak HTTP/3, or a network that
     blocks UDP/443, never completes the handshake: expect <TO> or
     <QUIC-FAIL> in TLS_HANDSHAKE.
+
+    You do not have to guess which endpoints speak HTTP/3. Servers that do
+    usually say so in an Alt-Svc response header (h3=":443"), and when a
+    run without this flag gets one, a note after the table points it out.
+    An Alt-Svc entry for a different host or port means the h3 endpoint is
+    elsewhere, so --http3-only against the same URL may still fail.
 
     Requires libcurl built with HTTP/3, which PyPI's prebuilt pycurl wheels
     are not. Check the libcurl pycurl actually loads:
@@ -4847,6 +4867,25 @@ NOTE ON -p/-P (IP pinning)
                 colored = "; ".join(_colorize_reason(x) for x in r["_assert_fails"])
                 sys.stdout.write(f"{prefix} {colored}\n")
         sys.stdout.flush()
+
+    # libcurl never tries HTTP/3 without --http3-only, so a server that offers
+    # it shows up as h2 with nothing to say h3 was available. --http3-only
+    # needs https://, hence the scheme check.
+    advertised = next(
+        (
+            r["alt_svc_h3"]
+            for r in results
+            if not r["failed"]
+            and r["alt_svc_h3"]
+            and r["proto"] in ("h1", "h1.0", "h2")
+        ),
+        None,
+    )
+    if advertised and args.url.lower().startswith("https://"):
+        sys.stderr.write(
+            f"note: the server advertises HTTP/3 (alt-svc: {advertised}); "
+            "add --http3-only to measure it\n"
+        )
 
     # Before the exit below, so the capture index is finalised and the path is
     # reported even on a failing run - which is exactly the run you captured.
