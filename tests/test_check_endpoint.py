@@ -179,6 +179,30 @@ def _cdn():
     return handler
 
 
+def _cookies(conn):
+    # Sets a session cookie and a one-hour cookie, then answers 204 once the
+    # session cookie comes back, so a second run shows whether it was sent.
+    try:
+        req = conn.recv(65536).lower()
+        if b"\r\ncookie:" in req and b"sid=abc" in req:
+            status, extra = b"204 No Content", b""
+        else:
+            status = b"200 OK"
+            extra = (
+                b"Set-Cookie: sid=abc; Path=/; HttpOnly\r\n"
+                b"Set-Cookie: pref=dark; Path=/; Max-Age=3600\r\n"
+            )
+        conn.sendall(
+            b"HTTP/1.1 "
+            + status
+            + b"\r\n"
+            + extra
+            + b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+        )
+    finally:
+        conn.close()
+
+
 def _free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -234,6 +258,7 @@ def servers(tmp_path_factory):
         "sse": f"http://127.0.0.1:{_listener(_sse([1, 1, 1, 1]))}/",
         "sse_batched": f"http://127.0.0.1:{_listener(_sse([1, 2, 1]))}/",
         "cdn": f"http://127.0.0.1:{_listener(_cdn())}/",
+        "cookies": f"http://127.0.0.1:{_listener(_cookies)}/",
     }
 
 
@@ -250,11 +275,11 @@ def run_cli(*args, env=None):
     )
 
 
-def row_cells(stdout, cols=COLS):
-    """{column: cell text} for the first data row, split at header offsets."""
+def row_cells(stdout, cols=COLS, run=1):
+    """{column: cell text} for one data row, split at header offsets."""
     lines = [ln for ln in stdout.splitlines() if ln.strip()]
     header = next(ln for ln in lines if ln.startswith("#"))
-    row = next(ln for ln in lines if ln.startswith("1 "))
+    row = next(ln for ln in lines if ln.startswith(f"{run} "))
     starts = [header.index(c) for c in cols]
     cells = {}
     for i, c in enumerate(cols):
@@ -583,6 +608,54 @@ def test_sub_millisecond_is_dim_not_error(monkeypatch):
     assert ce._colorize_time("<TO>").startswith(ce.C_ERROR)
 
 
+def _visible(s):
+    return re.sub(r"\x1b\[[0-9;]*m", "", s)
+
+
+@pytest.mark.parametrize(
+    "value", ["<1ms", "<TO>", "1m30s", "1.23s", "5ms", "50ms", "500ms", "xms", "-"]
+)
+def test_colorized_times_keep_their_visible_text(monkeypatch, value):
+    # Columns are padded before colouring; any change to the visible text
+    # would shift every cell after it.
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    padded = value.ljust(12)
+    assert _visible(ce._colorize_time(value)) == value
+    assert _visible(ce._colorize_time_padded(value, padded)) == padded
+
+
+@pytest.mark.parametrize(
+    "code,colour",
+    [("200", "_GREEN"), ("301", "_MAUVE"), ("404", "_MAROON"), ("503", "_RED")],
+)
+def test_status_codes_are_coloured_by_class(monkeypatch, code, colour):
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    assert ce._col(getattr(ce, colour)) in ce._colorize_code(code)
+
+
+@pytest.mark.parametrize("value", ["099", "abc", ""])
+def test_non_status_values_are_left_alone(monkeypatch, value):
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    assert ce._colorize_code(value) == value
+
+
+@pytest.mark.parametrize(
+    "text,plain,coloured",
+    [
+        ("status 404 != 200", ["status", "!="], ["404", "200"]),
+        ("total 1.2s > 500ms", ["total", ">"], ["1.2s", "500ms"]),
+        ("request failed (<TO>)", ["request", "failed"], ["(<TO>)"]),
+    ],
+)
+def test_assertion_reason_colours_only_the_values(monkeypatch, text, plain, coloured):
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    tokens = ce._colorize_reason(text).split(" ")
+    assert [_visible(t) for t in tokens] == text.split(" ")
+    for tok in tokens:
+        assert (tok != _visible(tok)) == (_visible(tok) in coloured), tok
+    assert set(plain) <= set(tokens)
+
+
 # ---------------------------------------------------------------- capture
 
 
@@ -874,6 +947,88 @@ def test_headers_block_explains_an_empty_block(monkeypatch, capsys, results, mes
     monkeypatch.setattr(ce, "USE_COLOR", False)
     ce.print_headers_block(results)
     assert message in capsys.readouterr().out
+
+
+# --------------------------------------------------------------- cookies
+
+
+def test_cookies_persist_across_runs_and_reach_the_jar(servers, tmp_path):
+    jar = tmp_path / "jar.txt"
+    r = run_cli(
+        "-c", "2", "--show-cookies", "--cookie-jar", str(jar), servers["cookies"]
+    )
+    assert filled(row_cells(r.stdout))["HTTP_CODE"] == "200"
+    # 204 means run 2 sent back the cookie run 1 received.
+    assert filled(row_cells(r.stdout, run=2))["HTTP_CODE"] == "204", r.stdout
+    out = r.stdout
+    assert "sid=abc" in out
+    assert "[httponly]" in out
+    assert "session (cleared when the client closes)" in out
+    assert "pref=dark" in out
+    assert "(expires today)" in out
+    assert "sid\tabc" in jar.read_text()
+
+
+@pytest.mark.parametrize(
+    "line,expected",
+    [
+        (
+            "#HttpOnly_.example.com\tTRUE\t/\tTRUE\t0\tsid\tabc",
+            {
+                "domain": ".example.com",
+                "include_subdomains": True,
+                "path": "/",
+                "secure": True,
+                "expiry": 0,
+                "http_only": True,
+                "name": "sid",
+                "value": "abc",
+            },
+        ),
+        (
+            "example.com\tFALSE\t/x\tFALSE\t1700000000\tn\tv",
+            {
+                "domain": "example.com",
+                "include_subdomains": False,
+                "path": "/x",
+                "secure": False,
+                "expiry": 1700000000,
+                "http_only": False,
+                "name": "n",
+                "value": "v",
+            },
+        ),
+        ("# Netscape HTTP Cookie File", None),
+        ("example.com\tFALSE\t/", None),
+    ],
+)
+def test_parse_cookielist_line(line, expected):
+    assert ce.parse_cookielist_line(line) == expected
+
+
+def test_unparseable_cookie_expiry_reads_as_session():
+    line = "example.com\tFALSE\t/\tFALSE\tnever\tn\tv"
+    assert ce.parse_cookielist_line(line)["expiry"] == 0
+
+
+@pytest.mark.parametrize(
+    "offset,needle",
+    [
+        (None, "session"),
+        (-86400, "EXPIRED"),
+        (3 * 86400, "(3 days left)"),
+        (30 * 86400, "(30 days left)"),
+    ],
+)
+def test_cookie_expiry_note(offset, needle):
+    expiry = 0 if offset is None else int(time.time()) + offset
+    assert needle in ce._cookie_expiry_note(expiry)[1]
+
+
+def test_cookies_block_without_cookies(monkeypatch, capsys):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ce.print_cookies_block([])
+    assert "(no cookies sent or received)" in capsys.readouterr().out
 
 
 # ------------------------------------------------------------ prometheus
