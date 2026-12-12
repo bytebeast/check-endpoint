@@ -8,6 +8,10 @@ For scraping metrics continuously, use
 [`contrib/check-endpoint-exporter/`](../check-endpoint-exporter/) instead. That
 image is a daemon; this one is a command.
 
+The image's libcurl comes from Debian and is built without HTTP/3, so
+`--http3-only` exits with code `2` here. Run the script locally against a
+libcurl that has it (Homebrew's does) to probe over QUIC.
+
 ## Build
 
 From the repository root, so `check-endpoint.py` is in the build context:

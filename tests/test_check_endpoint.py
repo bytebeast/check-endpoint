@@ -705,6 +705,16 @@ def test_sub_millisecond_is_dim_not_error(monkeypatch):
     assert ce._colorize_time("<TO>").startswith(ce.C_ERROR)
 
 
+@pytest.mark.parametrize(
+    "proto,color",
+    [("h3", "C_H2"), ("h2", "C_H2"), ("h1", "C_H1"), ("h1.0", "C_H1")],
+)
+def test_proto_color_highlights_modern_protocols(monkeypatch, capsys, proto, color):
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    ce._write_final_cell("proto", proto, 7, "")
+    assert capsys.readouterr().out.startswith(getattr(ce, color) + proto)
+
+
 def _visible(s):
     return re.sub(r"\x1b\[[0-9;]*m", "", s)
 

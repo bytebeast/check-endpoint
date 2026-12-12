@@ -181,7 +181,7 @@ C_IP = _LAVENDER  # IP address
 C_ERROR = BOLD + _RED  # <ERROR-MARKER> values
 C_REDIR = _PEACH  # redirect count×time
 C_BYTES = _GREEN  # response body size
-C_H2 = _TEAL  # HTTP/2 (teal - preferred)
+C_H2 = _TEAL  # HTTP/2 and HTTP/3 (teal - preferred)
 C_H1 = _OVERLAY0  # HTTP/1.1 (dim - older protocol)
 
 
@@ -730,7 +730,7 @@ def _write_final_cell(key: str, value: str, width: int, row_col: str) -> None:
         return
 
     if key == "proto":
-        proto_color = _col(C_H2) if value == "h2" else _col(C_H1)
+        proto_color = _col(C_H2) if value in ("h2", "h3") else _col(C_H1)
         write_cell(value, width, color=proto_color)
         return
 
@@ -3083,7 +3083,7 @@ EMPTY CELLS
 
 COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
   Header row     bold blue
-  PROTO h2       teal (HTTP/2 - preferred, modern)
+  PROTO h2, h3   teal (HTTP/2 and HTTP/3 - preferred, modern)
   PROTO h1       dim (HTTP/1.1 - older protocol)
   Odd rows       primary text color
   Even rows      slightly dimmed text color
