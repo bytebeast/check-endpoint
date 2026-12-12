@@ -643,7 +643,6 @@ def test_exit_1_when_an_assertion_breaches(servers):
     [
         ["-k", "--cacert", "x.pem"],
         ["--reuse", "--force-dns"],
-        ["--reuse", "--prometheus"],
         ["--cacert", "does-not-exist.pem"],
         ["-c", "0"],
         ["-t", "0"],
@@ -1321,6 +1320,41 @@ def test_percentiles_need_enough_samples(n, expected):
     assert got == expected
 
 
+def _reuse_results():
+    cold = _res(total=0.1)
+    warm = [_res(total=0.01 * (i + 1)) for i in range(3)]
+    for r in warm:
+        r["reused"] = True
+        del r["phases"]["dns"]
+    return [cold, *warm]
+
+
+def test_reuse_metrics_label_new_and_reused_connections():
+    text = ce.build_prometheus_text("http://x/", _reuse_results(), None, reuse=True)
+    lines = text.splitlines()
+    series = [ln for ln in lines if ln.startswith("check_endpoint_total_seconds{")]
+    assert [ln.rsplit(" ", 1)[1] for ln in series] == ["0.100000", "0.030000"]
+    assert 'connection="new"' in series[0] and 'connection="reused"' in series[1]
+    dns = [ln for ln in lines if ln.startswith("check_endpoint_dns_seconds{")]
+    assert len(dns) == 1 and 'connection="new"' in dns[0]
+    p50 = [ln for ln in lines if ln.startswith("check_endpoint_total_seconds_p50{")]
+    assert len(p50) == 1 and 'connection="reused"' in p50[0]
+    assert _metrics(text)["check_endpoint_scrape_reused_probes"][1] == "3"
+    # One HELP/TYPE per family and its series kept together, or strict
+    # OpenMetrics parsers reject the scrape.
+    names = [ln.split("{")[0] for ln in lines if not ln.startswith("#")]
+    for i in range(1, len(names)):
+        assert names[i] == names[i - 1] or names[i] not in names[:i], names[i]
+    helps = [ln.split()[2] for ln in lines if ln.startswith("# HELP")]
+    assert len(helps) == len(set(helps))
+
+
+def test_metrics_without_reuse_have_no_connection_label():
+    text = ce.build_prometheus_text("http://x/", _reuse_results(), None)
+    assert "connection=" not in text
+    assert "check_endpoint_scrape_reused_probes" not in text
+
+
 def test_cpu_throttle_metric_only_when_cgroup_readable():
     plain = _metrics(ce.build_prometheus_text("http://x/", [_res()], None))
     assert "check_endpoint_scrape_cpu_throttled_periods" not in plain
@@ -1438,6 +1472,24 @@ def test_healthz_answers_without_probing(servers):
         p.wait()
     # /healthz ran no probe, so only the /metrics scrape is counted.
     assert _metrics(text)["check_endpoint_requests_total"][1] == "1"
+
+
+def test_exporter_reuse_starts_every_scrape_cold(servers):
+    import urllib.request
+
+    p, port = _start_exporter(servers["keepalive"], "--reuse", "-c", "3")
+    try:
+        url = f"http://127.0.0.1:{port}/metrics"
+        scrapes = [
+            urllib.request.urlopen(url, timeout=30).read().decode() for _ in (1, 2)
+        ]
+    finally:
+        p.terminate()
+        p.wait()
+    for text in scrapes:
+        assert _metrics(text)["check_endpoint_scrape_reused_probes"][1] == "2"
+        assert 'check_endpoint_tcp_connect_seconds{url="' in text
+        assert 'connection="new"' in text and 'connection="reused"' in text
 
 
 def test_exporter_counters_accumulate_across_scrapes(servers):

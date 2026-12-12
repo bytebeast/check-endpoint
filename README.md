@@ -1220,7 +1220,8 @@ Reading the two side by side:
 `--reuse` works over h1, h2 and h3. `--tls-info` and the TLS FAILURE block read
 the certificate from the run that did the handshake. It cannot be combined with
 `-F`/`--force-dns`, and it has no effect with `-c 1`. Without `--reuse` there is
-a single summary group, as before.
+a single summary group, as before. In exporter mode it works per scrape, with
+labelled metrics; see [Prometheus exporter](#prometheus-exporter---prometheus).
 
 ### Streaming gap percentiles (`-S --stats`)
 
@@ -1680,11 +1681,28 @@ with `-d`), `check_endpoint_http_response_code`,
 `check_endpoint_tls_verification_disabled`, and (when a cgroup CPU quota is
 readable) `check_endpoint_scrape_cpu_throttled_periods`.
 
-That last one is `1` when the exporter is running with `-k`. Alert on it if you
-don't expect it: with verification off, `check_endpoint_up` stays `1` against an
-endpoint whose certificate has expired or is signed by an unknown CA, and
-`check_endpoint_tls_expiry_days` describes a certificate that was never
-validated.
+**Cold vs warm in the exporter:** with `--reuse` and `-c 2` or more, each
+scrape opens one connection, sends the rest of its probes on it, and closes it
+when the scrape ends. Every scrape therefore starts cold, and no idle connection
+is held open against the target between scrapes, where a keep-alive or load
+balancer idle timeout would make the result depend on luck. The per-phase
+gauges and the total-time percentiles come in two series, labelled
+`connection="new"` and `connection="reused"` (the warm series has no DNS, TCP
+or TLS gauges), and `check_endpoint_scrape_reused_probes` counts the warm
+probes. Without `--reuse` there is no `connection` label, so turning it on
+changes the series your dashboards and alerts query.
+
+```promql
+# what connection setup adds for a new client
+check_endpoint_total_seconds{connection="new"}
+  - ignoring(connection) check_endpoint_total_seconds{connection="reused"}
+```
+
+`check_endpoint_tls_verification_disabled` is `1` when the exporter is running
+with `-k`. Alert on it if you don't expect it: with verification off,
+`check_endpoint_up` stays `1` against an endpoint whose certificate has expired
+or is signed by an unknown CA, and `check_endpoint_tls_expiry_days` describes a
+certificate that was never validated.
 
 ```promql
 # an exporter is running without certificate verification

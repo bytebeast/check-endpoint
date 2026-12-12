@@ -2403,21 +2403,32 @@ def _prom_escape(s):
 PERCENTILE_FLOORS = {50: 2, 90: 10, 95: 20, 99: 100}
 
 
-def build_prometheus_text(url, results, cert, counters=None):
+def build_prometheus_text(url, results, cert, counters=None, reuse=False):
     """Build an OpenMetrics/text-exposition string from one probe cycle:
     check_endpoint_up, the last successful run's per-phase *_seconds gauges,
     aggregate total-time percentiles (when -c > 1), response code/bytes, and
-    (over HTTPS) the TLS expiry in days."""
+    (over HTTPS) the TLS expiry in days.
+
+    With reuse (--reuse), the phase gauges and percentiles carry a
+    connection="new"|"reused" label instead, one series each, because a
+    cold and a warm probe measure different things. Keyed off the flag, not
+    off what this scrape happened to see, so the label set never flips
+    between scrapes."""
     host = url_host_port(url)[0] or ""
     labels = f'url="{_prom_escape(url)}",host="{_prom_escape(host)}"'
     ok = [r for r in results if not r["failed"]]
     last = ok[-1] if ok else None
     most_recent = results[-1] if results else None
     out = []
+    described = set()
 
     def emit(name, help_text, value, mtype="gauge", extra_labels=""):
-        out.append(f"# HELP {name} {help_text}")
-        out.append(f"# TYPE {name} {mtype}")
+        # Once per family: with reuse a metric gets one series per connection
+        # label, emitted back to back, under a single HELP/TYPE.
+        if name not in described:
+            described.add(name)
+            out.append(f"# HELP {name} {help_text}")
+            out.append(f"# TYPE {name} {mtype}")
         lbl = labels + (f",{extra_labels}" if extra_labels else "")
         out.append(f"{name}{{{lbl}}} {value}")
 
@@ -2447,6 +2458,13 @@ def build_prometheus_text(url, results, cert, counters=None):
         "Number of failed probes this scrape",
         len(results) - len(ok),
     )
+    if reuse:
+        emit(
+            "check_endpoint_scrape_reused_probes",
+            "Successful probes this scrape that went out on an already-open "
+            "connection (--reuse)",
+            sum(1 for r in ok if r.get("reused")),
+        )
     if counters is not None:
         emit(
             "check_endpoint_requests_total",
@@ -2514,10 +2532,23 @@ def build_prometheus_text(url, results, cert, counters=None):
                 "Total request time (seconds)",
             ),
         ]
+        sources = [("", last)]
+        if reuse:
+            sources = [
+                (
+                    f'connection="{conn}"',
+                    next(
+                        (r for r in reversed(ok) if bool(r.get("reused")) == want),
+                        None,
+                    ),
+                )
+                for conn, want in (("new", False), ("reused", True))
+            ]
         for key, name, help_text in phase_metrics:
-            v = last["phases"].get(key)
-            if v is not None:
-                emit(name, help_text, f"{v:.6f}")
+            for conn_label, run in sources:
+                v = run["phases"].get(key) if run is not None else None
+                if v is not None:
+                    emit(name, help_text, f"{v:.6f}", extra_labels=conn_label)
         if last["bytes"] is not None:
             emit(
                 "check_endpoint_response_bytes",
@@ -2525,25 +2556,43 @@ def build_prometheus_text(url, results, cert, counters=None):
                 last["bytes"],
             )
 
-    totals = sorted(
-        r["phases"]["total"] for r in ok if r["phases"].get("total") is not None
-    )
-    if len(totals) >= 2:
-        emit(
-            "check_endpoint_total_seconds_samples",
-            "Successful probes the total_seconds percentiles are computed from",
-            len(totals),
+    groups = [("", ok)]
+    if reuse:
+        groups = [
+            ('connection="new"', [r for r in ok if not r.get("reused")]),
+            ('connection="reused"', [r for r in ok if r.get("reused")]),
+        ]
+    group_totals = [
+        (
+            conn_label,
+            sorted(
+                r["phases"]["total"]
+                for r in runs
+                if r["phases"].get("total") is not None
+            ),
         )
-        # A p99 of 3 samples is just the max; publishing it under a p99 name
-        # makes dashboards show a "tail" that is a single observation. Each
-        # percentile appears only once there are enough samples (see -c).
-        for p in (50, 90, 95, 99):
+        for conn_label, runs in groups
+    ]
+    for conn_label, totals in group_totals:
+        if len(totals) >= 2:
+            emit(
+                "check_endpoint_total_seconds_samples",
+                "Successful probes the total_seconds percentiles are computed from",
+                len(totals),
+                extra_labels=conn_label,
+            )
+    # A p99 of 3 samples is just the max; publishing it under a p99 name
+    # makes dashboards show a "tail" that is a single observation. Each
+    # percentile appears only once there are enough samples (see -c).
+    for p in (50, 90, 95, 99):
+        for conn_label, totals in group_totals:
             if len(totals) < PERCENTILE_FLOORS[p]:
                 continue
             emit(
                 f"check_endpoint_total_seconds_p{p}",
                 f"p{p} of total request time across this scrape's runs (seconds)",
                 f"{_percentile(totals, p):.6f}",
+                extra_labels=conn_label,
             )
 
     throttled = [
@@ -2595,7 +2644,11 @@ class _MetricsHandler(BaseHTTPRequestHandler):
                 counters["failures"] += sum(1 for r in results if r["failed"])
                 snapshot = dict(counters)
             body = build_prometheus_text(
-                self.server.probe_url, results, cert, counters=snapshot
+                self.server.probe_url,
+                results,
+                cert,
+                counters=snapshot,
+                reuse=self.server.reuse,
             ).encode("utf-8")
             status = 200
         except Exception as exc:  # never let a scrape crash the server
@@ -2622,13 +2675,14 @@ class _MetricsHandler(BaseHTTPRequestHandler):
         )
 
 
-def serve_prometheus(bind, port, url, probe_fn):
+def serve_prometheus(bind, port, url, probe_fn, reuse=False):
     """Block serving the Prometheus exporter until Ctrl+C. Each scrape calls
     probe_fn() to run a fresh probe cycle and returns the resulting metrics."""
     httpd = ThreadingHTTPServer((bind, port), _MetricsHandler)
     httpd.daemon_threads = True
     httpd.probe_fn = probe_fn
     httpd.probe_url = url
+    httpd.reuse = reuse
     httpd.counters = {"requests": 0, "failures": 0}
     httpd.counter_lock = threading.Lock()
     shown = bind or "0.0.0.0"
@@ -3687,7 +3741,8 @@ ANALYSIS, CHECKS, AND EXPORT
 
     Works over h1, h2 and h3. --tls-info and the TLS FAILURE block read the
     certificate from the run that did the handshake. Cannot be combined
-    with -F/--force-dns. Has no effect with -c 1.
+    with -F/--force-dns. Has no effect with -c 1. With --prometheus the
+    pool lasts one scrape, so each scrape starts cold (see --prometheus).
 
   --stats
     Print a percentile summary (min, p50, p90, p95, p99, max, mean, stdev)
@@ -3860,8 +3915,18 @@ ANALYSIS, CHECKS, AND EXPORT
     percentiles. Reports check_endpoint_up, per-phase *_seconds gauges for
     the last successful probe, response code and bytes, (over HTTPS)
     check_endpoint_tls_expiry_days, and, when a cgroup CPU quota is
-    readable, check_endpoint_scrape_cpu_throttled_periods. Point Prometheus
-    at it with a scrape job:
+    readable, check_endpoint_scrape_cpu_throttled_periods.
+
+    With --reuse and -c 2 or more, each scrape opens one connection, sends
+    the rest of its probes on it, and closes it when the scrape ends, so
+    every scrape starts cold and no idle connection is held open against
+    the target in between. The per-phase gauges and the total-time
+    percentiles then come in two series with a connection="new" or
+    connection="reused" label, and check_endpoint_scrape_reused_probes
+    counts the warm probes. Without --reuse there is no connection label,
+    so turning it on changes the series dashboards have to query.
+
+    Point Prometheus at it with a scrape job:
       scrape_configs:
         - job_name: check-endpoint
           static_configs:
@@ -4456,9 +4521,6 @@ NOTE ON -p/-P (IP pinning)
             "  -F forces a new connection on every request, which --reuse is there to avoid.\n"
         )
         sys.exit(2)
-    if args.reuse and args.prometheus:
-        sys.stderr.write("error: --reuse is not supported with --prometheus yet.\n")
-        sys.exit(2)
     if args.insecure and args.cacert:
         sys.stderr.write(
             "error: -k/--insecure and --cacert are mutually exclusive.\n"
@@ -4712,6 +4774,7 @@ NOTE ON -p/-P (IP pinning)
             args.prometheus_port,
             args.url,
             lambda: run_probe_cycle(quiet=True, want_cert=True),
+            reuse=args.reuse,
         )
         return
 
