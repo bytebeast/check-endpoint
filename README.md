@@ -100,9 +100,12 @@ it in ways that aren't as convenient with the curl command-line interface.
   Cookies persist across every `-c N` run in the same invocation, so login flows
   and session-affinity behavior can be tested across repeated requests, not just
   one
-- **HTTP/2 support** - `--http2` requests HTTP/2 via ALPN negotiation; a `PROTO`
-  column (printed last, after `TOTAL_BYTES`) shows the protocol actually used
-  (`h1`, `h1.0`, `h2`, or `h3`); falls back gracefully to HTTP/1.1
+- **HTTP/2 and HTTP/3** - `--http2` requests HTTP/2 via ALPN negotiation and
+  falls back gracefully to HTTP/1.1; `--http3-only` forces HTTP/3 over QUIC. A
+  `PROTO` column (printed last, after `TOTAL_BYTES`) shows the protocol actually
+  used (`h1`, `h1.0`, `h2`, or `h3`)
+- **CPU throttling detection** - on Linux, a warning on stderr when a container
+  CPU limit stalled a run, so throttling isn't mistaken for network latency
 - **Body and header support** - POST payloads, auth headers, custom content
   types; works against authenticated and stateful endpoints
 - **Upload timing** - with `-d`, an `UPLOAD` column splits sending the request
@@ -252,8 +255,13 @@ are driven by flags rather than by a single field.
   rest steady, suggests a lost SYN being retransmitted
 - **A proxy shortens what you're measuring** - with a proxy in the path this
   column is the time to the _proxy_, not to the origin
+- **`n/a` with `--http3-only`** - QUIC runs over UDP and has no TCP handshake
 
 ### `[TLS_HANDSHAKE]` - TLS & security
+
+- **The whole QUIC handshake with `--http3-only`** - transport included, so
+  compare it with `TCP_CONNECT` + `TLS_HANDSHAKE` from an `h2` run, not with
+  `TLS_HANDSHAKE` alone
 
 - **Every run does a full handshake** - TLS sessions are not resumed between
   runs, so this column does not show whether the server supports resumption
@@ -416,10 +424,10 @@ The most diagnostic column in the table.
 - **Values you may see** - `h1` (HTTP/1.1), `h1.0` (HTTP/1.0), `h2` (HTTP/2),
   `h3` (HTTP/3). An `h1.0` is worth investigating on its own: it usually means
   an old proxy in the path, and HTTP/1.0 disables keep-alive by default
-- **`h3` needs a hand-built libcurl** - no distribution currently packages
-  libcurl with ngtcp2 or quiche, so against an HTTP/3-capable endpoint you will
-  correctly see `h2`: the column reports what was actually negotiated, and a
-  stock libcurl cannot negotiate h3
+- **`h3` only with `--http3-only`** - libcurl doesn't try HTTP/3 by default, so
+  an HTTP/3-capable endpoint shows `h2` without the flag. The flag needs a
+  libcurl built with HTTP/3 (ngtcp2 + nghttp3): Homebrew's curl has it, many
+  distribution packages don't
 
 ### `[CHUNKS]` `[AVG_GAP]` `[MAX_GAP]` - Streaming responses (SSE / chunked transfer)
 
@@ -554,6 +562,9 @@ run, typically a trace or request id).
 - **libcurl built with nghttp2** - only needed for `--http2`. Check with
   `curl --version | grep -i HTTP2`; without it, `--http2` exits with code `2`
   and prints how to rebuild.
+- **libcurl built with HTTP/3** - only needed for `--http3-only`. Check with
+  `curl --version | grep -i HTTP3`. Homebrew's curl has it; many distribution
+  packages don't. Without it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -850,7 +861,8 @@ about them:
   dot (`example.com.`) also bypasses it.
 - **A CPU limit throttles the prober.** A container that hits its CFS quota is
   descheduled mid-probe, and that stall is indistinguishable from network
-  latency in the output.
+  latency in the output. check-endpoint reads the cgroup's throttle counter
+  around every run and prints a warning on stderr when it moved.
 
 A long-lived debug pod manifest, a Helm-free `kubectl` recipe, and notes on
 service-mesh sidecars are in
@@ -1066,6 +1078,7 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 | `--show-cookies`                                | After the run, print every cookie sent or received (name, value, domain/path, flags, expiry) across all `-c N` runs                                                                                   |
 | `--http2`                                       | Request HTTP/2 via ALPN (HTTPS); falls back to HTTP/1.1 if unsupported                                                                                                                                |
 | `--http2-prior-knowledge`                       | Send HTTP/2 over cleartext `http://` (h2c); only when the server is known to speak it                                                                                                                 |
+| `--http3-only`                                  | Request HTTP/3 over QUIC with no TCP fallback (`https://` only); `TCP_CONNECT` shows `n/a` and `TLS_HANDSHAKE` covers the whole QUIC handshake                                                        |
 | `--no-color`                                    | Disable colors (they are already off when output is not a terminal or `NO_COLOR` is set)
 | `--stats`                                       | Print a percentile summary (min/p50/p90/p95/p99/max/mean/stdev) per phase; needs `-c 2` or more. With `-S`, adds a `STREAM GAPS` footer over inter-chunk gaps, which works from `-c 1`                 |
 | `--assert-status CODE`                          | Fail (exit 1) if the HTTP status is not `CODE`                                                                                                                                                        |
@@ -1544,7 +1557,8 @@ Exposed series include `check_endpoint_up` (the most recent probe), the
 per-phase `*_seconds` gauges (plus `check_endpoint_upload_seconds` when probing
 with `-d`), `check_endpoint_http_response_code`,
 `check_endpoint_response_bytes`, (over HTTPS) `check_endpoint_tls_expiry_days`,
-and `check_endpoint_tls_verification_disabled`.
+`check_endpoint_tls_verification_disabled`, and (when a cgroup CPU quota is
+readable) `check_endpoint_scrape_cpu_throttled_periods`.
 
 That last one is `1` when the exporter is running with `-k`. Alert on it if you
 don't expect it: with verification off, `check_endpoint_up` stays `1` against an
@@ -1572,8 +1586,8 @@ or scrape annotations) and example alert rules.
 | `#`             | Request number                                                                                                                                                                          |
 | `IP_ADDRESS`    | IP from a lookup made before curl connects; if curl used another, the row ends with `(connected: IP)`                                                                                   |
 | `DNS`           | Duration of DNS lookup (phase only)                                                                                                                                                     |
-| `TCP_CONNECT`   | Duration of TCP handshake (phase only)                                                                                                                                                  |
-| `TLS_HANDSHAKE` | Duration of TLS negotiation; `n/a` for plain `http://`                                                                                                                                  |
+| `TCP_CONNECT`   | Duration of TCP handshake (phase only); `n/a` with `--http3-only`                                                                                                                       |
+| `TLS_HANDSHAKE` | Duration of TLS negotiation; `n/a` for plain `http://`; the whole QUIC handshake with `--http3-only`                                                                                    |
 | `PRE-TRANSFER`  | Time from connect-ready to request-send-ready; typically ~0ms on direct HTTPS                                                                                                           |
 | `UPLOAD`        | _(only with `-d`, libcurl 8.10+)_ Time to send the request body; `-` if the server answered before the body went out                                                                    |
 | `1ST_BYTE`      | Time from request sent to first byte of response - the clearest indicator of server-side processing time. With `UPLOAD` shown, it counts from the end of the upload                     |
@@ -1638,8 +1652,8 @@ columns here are per-phase deltas.
 | ------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `IP_ADDRESS`                                           | `remote_ip`                                   | Printed from a separate lookup before curl connects; `(connected: IP)` from `remote_ip` when they differ    |
 | `DNS`                                                  | `time_namelookup`                             | As is                                                                                                       |
-| `TCP_CONNECT`                                          | `time_connect`                                | `time_connect - time_namelookup`                                                                            |
-| `TLS_HANDSHAKE`                                        | `time_appconnect`                             | `time_appconnect - time_connect`; `n/a` on plain `http://`, where curl reports 0                            |
+| `TCP_CONNECT`                                          | `time_connect`                                | `time_connect - time_namelookup`; `n/a` with `--http3-only`                                                 |
+| `TLS_HANDSHAKE`                                        | `time_appconnect`                             | `time_appconnect - time_connect`; `n/a` on plain `http://`; from `time_namelookup` with `--http3-only`      |
 | `PRE-TRANSFER`                                         | `time_pretransfer`                            | Minus `time_appconnect` (or `time_connect` on plain `http://`)                                              |
 | `UPLOAD` (`-d` only)                                   | `time_posttransfer`                           | `time_posttransfer - time_pretransfer`, only once `size_upload` reaches the full body size                  |
 | `1ST_BYTE`                                             | `time_starttransfer`                          | Minus `time_pretransfer`, or minus `time_posttransfer` when `UPLOAD` is shown; never below 0                |
@@ -1691,6 +1705,7 @@ stamped on the `100`; see [`[UPLOAD]`](#upload---request-body-upload-only-with--
 | `<TO>`        | Request timed out (`-t`/`--timeout` exceeded)     |
 | `<DNS-FAIL>`  | DNS resolution failed                             |
 | `<CONN-FAIL>` | TCP connection refused or failed                  |
+| `<QUIC-FAIL>` | QUIC handshake failed (`--http3-only`)            |
 | `<TLS-FAIL>`  | TLS handshake or certificate verification failed. A `TLS FAILURE` block after the table names the specific cause and prints the offending certificate - no re-run needed |
 | `<NO-DATA>`   | Connection succeeded but server sent nothing back |
 | `<SEND-FAIL>` | Failed to send the request mid-transfer           |
@@ -1705,8 +1720,8 @@ Markers are printed at the phase where failure occurred. All subsequent columns
 for that row are left blank (`-`), and the next request (if `-c N > 1`) still
 runs.
 
-> **Rule out the client first.** Three host conditions produce markers that are
-> indistinguishable from a genuine remote fault, and all three will have you
+> **Rule out the client first.** Four host conditions produce markers that are
+> indistinguishable from a genuine remote fault, and all four will have you
 > reporting a problem that isn't there:
 >
 > - **No CA bundle** (Alpine, FreeBSD, minimal container images) - `<TLS-FAIL>`
@@ -1715,6 +1730,8 @@ runs.
 >   outside the approved set
 > - **`-6` on a single-stack host** - `<CONN-FAIL>` on every request; IPv6 is
 >   off by default on many VPC subnets and container runtimes
+> - **UDP/443 blocked** (common on corporate networks) - `<TO>` or `<QUIC-FAIL>`
+>   in `TLS_HANDSHAKE` on every `--http3-only` request
 >
 > If a marker appears on *every* row against *every* endpoint, suspect the host
 > before the network. See [Platform Notes](#platform-notes).

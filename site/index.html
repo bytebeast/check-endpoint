@@ -222,12 +222,13 @@
       <div class="card"><code>--server-hints</code><h3>Per-request provenance</h3><p>Which server, edge, CDN or backend answered each request, flagged constant or varied.</p></div>
       <div class="card"><code>--show-headers --capture-header</code><h3>Header capture</h3><p>Cache HIT/MISS verdict, plus any response header you name, tracked per request.</p></div>
       <div class="card"><code>REDIRECT</code><h3>Redirect accounting</h3><p>Hop count and time in their own column, so TOTAL_TIME always adds up.</p></div>
-      <div class="card"><code>--http2</code><h3>HTTP/2</h3><p>The PROTO column shows what was actually negotiated: h1, h1.0, h2 or h3.</p></div>
+      <div class="card"><code>--http2 --http3-only</code><h3>HTTP/2 and HTTP/3</h3><p>Request h2, or force h3 over QUIC. The PROTO column shows what was actually negotiated.</p></div>
       <div class="card"><code>-b -j --show-cookies</code><h3>Cookies and sessions</h3><p>Cookies persist across every run in an invocation. Test login flows and session affinity.</p></div>
       <div class="card"><code>--capture-on failed</code><h3>Output capture</h3><p>Full responses written to disk for the runs that matter, without moving the timings.</p></div>
       <div class="card"><code>-H -d -X -4 -6</code><h3>curl-compatible flags</h3><p>Auth headers, POST bodies, methods, IP family. Your muscle memory already works.</p></div>
       <div class="card"><code>UPLOAD</code><h3>Upload timing</h3><p>With <code>-d</code>, sending the body gets its own column, so a slow upload stops looking like a slow server.</p></div>
       <div class="card"><code>--prometheus</code><h3>Prometheus exporter</h3><p>Re-probes on every scrape. Helm chart and ServiceMonitor included.</p></div>
+      <div class="card"><code>cgroup</code><h3>Knows when it's throttled</h3><p>Warns when a container CPU limit stalled a run, so throttling isn't mistaken for network latency.</p></div>
       <div class="card"><code>ghcr.io</code><h3>Runs as a container</h3><p>Probe from a pod, CI job or bastion inside the network you're debugging. No pycurl build.</p></div>
       <div class="card"><code>catppuccin</code><h3>Color that means something</h3><p>Cool blues for fast, warm peach and red for slow. Auto-off when piped.</p></div>
     </div>

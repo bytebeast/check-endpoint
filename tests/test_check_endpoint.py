@@ -348,6 +348,103 @@ def test_phase_deltas_ignore_timers_set_by_a_failed_transfer():
     assert phases["download"] is None
 
 
+# ------------------------------------------------------------------- http/3
+
+
+class _FakeCurl:
+    """Just enough of a pycurl handle for compute_phase_deltas."""
+
+    def __init__(self, **timers_ms):
+        names = {
+            "dns": pycurl.NAMELOOKUP_TIME,
+            "connect": pycurl.CONNECT_TIME,
+            "appconnect": pycurl.APPCONNECT_TIME,
+            "pretransfer": pycurl.PRETRANSFER_TIME,
+            "starttransfer": pycurl.STARTTRANSFER_TIME,
+            "total": pycurl.TOTAL_TIME,
+        }
+        self.info = {opt: timers_ms.get(name, 0) / 1000 for name, opt in names.items()}
+        self.info[pycurl.EFFECTIVE_URL] = "https://example.test/"
+
+    def getinfo(self, opt):
+        return self.info[opt]
+
+
+# Timers libcurl 8.24 / ngtcp2 reported for an h3-only request to Cloudflare.
+H3_OK = dict(
+    dns=42.5, connect=64.4, appconnect=72.1, pretransfer=72.3, starttransfer=104.6
+)
+
+
+def test_quic_phase_deltas_put_the_whole_handshake_in_tls():
+    phases = ce.compute_phase_deltas(_FakeCurl(**H3_OK, total=110), quic=True)
+    assert phases["tcp"] is None
+    assert phases["tls"] == pytest.approx(0.0296)
+    assert phases["pretransfer"] == pytest.approx(0.0002)
+    assert phases["ttfb"] == pytest.approx(0.0323)
+
+
+def test_tcp_phase_deltas_unchanged_without_quic():
+    phases = ce.compute_phase_deltas(_FakeCurl(**H3_OK, total=110))
+    assert phases["tcp"] == pytest.approx(0.0219)
+    assert phases["tls"] == pytest.approx(0.0077)
+
+
+def test_quic_phase_deltas_on_a_server_without_http3():
+    # What GitHub (no h3) gave: DNS, then a timeout with no handshake.
+    phases = ce.compute_phase_deltas(_FakeCurl(dns=22.1, total=10000), quic=True)
+    assert phases["dns"] == pytest.approx(0.0221)
+    assert all(phases[k] is None for k in ("tcp", "tls", "pretransfer", "ttfb"))
+
+
+def test_quic_connect_error_has_its_own_marker():
+    assert ce.marker_for_errno(96) == "<QUIC-FAIL>"
+
+
+@pytest.mark.parametrize(
+    "args,stderr",
+    [
+        (["--http3-only", "http://example.test/"], "needs an https:// URL"),
+        (["--http3-only", "--http2", "https://example.test/"], "not allowed with"),
+    ],
+)
+def test_http3_only_bad_arguments(args, stderr):
+    r = run_cli(*args)
+    assert r.returncode == 2
+    assert stderr in r.stderr
+
+
+def test_http3_only_refused_without_libcurl_support():
+    code = (
+        "import importlib.util, sys\n"
+        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1])\n"
+        "ce = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(ce)\n"
+        "ce._HAS_HTTP3 = False\n"
+        "sys.argv = ['check-endpoint.py', '--http3-only', 'https://example.test/']\n"
+        "ce.main()\n"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", code, str(SCRIPT)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 2
+    assert "not built with HTTP/3" in r.stderr
+
+
+@pytest.mark.skipif(not ce._HAS_HTTP3, reason="libcurl built without HTTP/3")
+def test_http3_only_failure_lands_in_tls_with_tcp_na():
+    # Nothing answers QUIC on this port, so the handshake never completes.
+    # There is no TCP phase to blame, so the marker belongs in TLS_HANDSHAKE.
+    r = run_cli("--http3-only", f"https://127.0.0.1:{_free_port()}/")
+    cells = row_cells(r.stdout)
+    assert r.returncode == 3
+    assert cells["TCP_CONNECT"].strip() == "n/a", filled(cells)
+    assert cells["TLS_HANDSHAKE"].strip().startswith("<"), filled(cells)
+
+
 # ----------------------------------------------------------- upload column
 
 UPLOAD_COLS = [
