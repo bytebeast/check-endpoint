@@ -182,7 +182,8 @@ what your own workloads experience — because they have it too.
 descheduled, and that stall is indistinguishable from network latency in the
 output. `debug-pod.yaml` sets a CPU _request_ and no CPU limit for this reason.
 If your namespace has a `LimitRange` that injects a default CPU limit, you will
-need an explicit override.
+need an explicit override. You'll know if it bites: check-endpoint prints a
+warning on stderr when a run was throttled.
 
 **Service mesh sidecars are in the path.** With Istio or Linkerd injected you
 are measuring the mesh, not the endpoint — TLS is terminated and re-originated

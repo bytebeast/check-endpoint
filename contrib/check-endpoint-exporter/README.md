@@ -205,6 +205,10 @@ groups:
 - **Security**: the container runs as uid 10001, non-root, with a read-only root
   filesystem, no added capabilities, and `RuntimeDefault` seccomp. It needs no
   persistent storage.
+- **No CPU limit**: the chart and manifests set a CPU request but no CPU limit,
+  because CFS throttling stalls the prober mid-probe and that time is reported
+  as network latency. If a `LimitRange` injects one anyway,
+  `check_endpoint_scrape_cpu_throttled_periods` going above 0 tells you.
 - **One target per instance**: like the blackbox exporter's simplest setup, each
   deployment probes one URL. Run multiple releases for multiple targets.
 - **HEALTHCHECK / probes** assume port 9109. If you change `--prometheus-port`,

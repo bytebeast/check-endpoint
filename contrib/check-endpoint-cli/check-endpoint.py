@@ -3076,9 +3076,10 @@ FIELDS REPORTED (in column order)
 
 EMPTY CELLS
   A dim/grey "n/a" means the phase structurally doesn't apply to this
-  request (e.g. TLS HANDSHAKE on a plain http:// URL, or REDIRECT when no
-  redirects were followed). A dim/grey "-" means the field is empty for
-  any other reason (e.g. truncated by a failure mid-transfer).
+  request (e.g. TLS HANDSHAKE on a plain http:// URL, TCP_CONNECT with
+  --http3-only, or REDIRECT when no redirects were followed). A dim/grey
+  "-" means the field is empty for any other reason (e.g. truncated by a
+  failure mid-transfer).
 
 COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
   Header row     bold blue
@@ -3110,6 +3111,7 @@ FAILURE MARKERS
   <TLS-FAIL>    TLS handshake or certificate verification failed. A TLS
                 FAILURE block after the table names the specific cause and
                 prints the offending certificate; no re-run needed
+  <QUIC-FAIL>   the QUIC handshake failed (--http3-only)
   <NO-DATA>     connection succeeded but the server sent nothing back
   <SEND-FAIL>   failed sending the request mid-transfer
   <RECV-FAIL>   failed receiving the response mid-transfer
@@ -3118,6 +3120,14 @@ FAILURE MARKERS
   <AUTH-FAIL>   login/authentication was denied
   <DENIED>      remote access was denied
   <ERR>         any other libcurl error not covered above
+
+CPU THROTTLING
+  On Linux, each run reads nr_throttled from the cgroup's cpu.stat before
+  and after the request. If a CPU limit (CFS quota) descheduled the
+  process mid-request, a warning on stderr says how many runs were hit:
+  their timings include time spent waiting for CPU, not just the network.
+  Exit codes are unchanged. Remove the container's CPU limit (keep the
+  request) to fix it. Nothing is printed on macOS or in the root cgroup.
 
 USER-AGENT ALIASES (-a/--user-agent)
   Without -a, the default User-Agent is '{DEFAULT_USER_AGENT}'.
@@ -3276,8 +3286,12 @@ WHAT IT CAN FIND
       the rest steady, suggests a lost SYN being retransmitted
     - A proxy shortens what you're measuring: with a proxy in the path
       this column is the time to the proxy, not to the origin
+    - n/a with --http3-only: QUIC runs over UDP and has no TCP handshake
 
   [TLS_HANDSHAKE] TLS & security
+    - With --http3-only this is the whole QUIC handshake, transport
+      included, so compare it with TCP_CONNECT + TLS_HANDSHAKE from an h2
+      run, not with TLS_HANDSHAKE alone
     - Every run does a full handshake: TLS sessions are not resumed
       between runs, so this column does not show whether the server
       supports resumption
@@ -3404,6 +3418,8 @@ WHAT IT CAN FIND
       (HTTP/3). An h1.0 is worth investigating on its own: it usually
       means an old proxy in the path, and HTTP/1.0 disables keep-alive by
       default
+    - h3 only appears with --http3-only: by default libcurl does not try
+      HTTP/3, so an HTTP/3-capable endpoint shows h2 without the flag
 
   [CHUNKS] [AVG_GAP] [MAX_GAP] Streaming responses (-S/--stream only)
     Without -S, a streaming response is still measured meaningfully:
@@ -3692,8 +3708,10 @@ ANALYSIS, CHECKS, AND EXPORT
     too). The process blocks until Ctrl+C. Each
     scrape runs -c probes, so -c > 1 also exposes per-scrape total-time
     percentiles. Reports check_endpoint_up, per-phase *_seconds gauges for
-    the last successful probe, response code and bytes, and (over HTTPS)
-    check_endpoint_tls_expiry_days. Point Prometheus at it with a scrape job:
+    the last successful probe, response code and bytes, (over HTTPS)
+    check_endpoint_tls_expiry_days, and, when a cgroup CPU quota is
+    readable, check_endpoint_scrape_cpu_throttled_periods. Point Prometheus
+    at it with a scrape job:
       scrape_configs:
         - job_name: check-endpoint
           static_configs:
