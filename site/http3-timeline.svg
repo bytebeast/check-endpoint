@@ -1,0 +1,108 @@
+<svg width="100%" viewBox="0 0 1000 940" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>curl -w timers on an HTTP/3 request, with the matching check-endpoint columns</title>
+<desc>Sequence diagram of an HTTP/3 request over QUIC between client, DNS resolver and web server. QUIC runs over UDP and carries TLS 1.3 inside its own one-round-trip handshake, so there is no TCP phase: TCP_CONNECT is n/a and TLS_HANDSHAKE covers the whole QUIC handshake from the end of DNS to time_appconnect. Then time_pretransfer (PRE-TRANSFER), time_starttransfer (1ST_BYTE) on the response HEADERS frame and time_total (TOTAL_TIME). A second run with --reuse sends its request as a new stream on the same QUIC connection, so DNS and TLS_HANDSHAKE read reused.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="context-stroke"/></marker>
+<linearGradient id="g470" x1="0" x2="1"><stop offset="0" stop-color="#74c7ec"/><stop offset="1" stop-color="#a6e3a1"/></linearGradient>
+<linearGradient id="g715" x1="0" x2="1"><stop offset="0" stop-color="#cba6f7"/><stop offset="1" stop-color="#89b4fa"/></linearGradient>
+<linearGradient id="g900" x1="0" x2="1"><stop offset="0" stop-color="#cba6f7"/><stop offset="1" stop-color="#fab387"/></linearGradient>
+</defs>
+<rect width="1000" height="940" fill="#1e1e2e" rx="12"/>
+<text x="500" y="34" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#cdd6f4" text-anchor="middle">HTTP/3: QUIC folds the transport and TLS handshakes into one round trip</text>
+<rect x="400" y="58" width="140" height="36" rx="8" fill="url(#g470)"/>
+<text x="470" y="81" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#11111b" text-anchor="middle">Client</text>
+<text x="470" y="110" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="10" fill="#7f849c" text-anchor="middle">check-endpoint / curl</text>
+<rect x="645" y="58" width="140" height="36" rx="8" fill="url(#g715)"/>
+<text x="715" y="81" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#11111b" text-anchor="middle">DNS resolver</text>
+<text x="715" y="110" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="10" fill="#7f849c" text-anchor="middle">e.g. 1.1.1.1</text>
+<rect x="830" y="58" width="140" height="36" rx="8" fill="url(#g900)"/>
+<text x="900" y="81" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#11111b" text-anchor="middle">Web server</text>
+<text x="900" y="110" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="10" fill="#7f849c" text-anchor="middle">the endpoint · UDP 443</text>
+<line x1="470" y1="120" x2="470" y2="855" stroke="#45475a" stroke-width="2"/>
+<line x1="715" y1="120" x2="715" y2="245" stroke="#45475a" stroke-width="2"/>
+<line x1="900" y1="120" x2="900" y2="855" stroke="#45475a" stroke-width="2"/>
+<text x="392" y="144" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#7f849c" text-anchor="end">start</text>
+<text x="400" y="144" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#7f849c" text-anchor="start">0.000 s</text>
+<circle cx="470" cy="140" r="3.5" fill="#7f849c"/>
+<line x1="476" y1="145" x2="709" y2="175" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="543.1" y="151.0" width="98.8" height="17" fill="#1e1e2e"/>
+<text x="592.5" y="164.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">A / AAAA query</text>
+<line x1="709" y1="200" x2="476" y2="230" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="567.9" y="206.0" width="49.2" height="17" fill="#1e1e2e"/>
+<text x="592.5" y="219.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">answer</text>
+<text x="392" y="234" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" text-anchor="end" xml:space="preserve"><tspan fill="#89dceb">time_namelookup</tspan><tspan fill="#7f849c"> (</tspan><tspan fill="#cdd6f4" font-weight="700">DNS</tspan><tspan fill="#7f849c">)</tspan></text>
+<text x="400" y="234" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#a6adc8" text-anchor="start">0.001 s</text>
+<circle cx="470" cy="230" r="3.5" fill="#89dceb"/>
+<text x="392" y="286" font-family="SF Mono,Menlo,Consolas,monospace" font-size="11" fill="#7f849c" text-anchor="end" font-style="italic">no TCP: TCP_CONNECT = n/a</text>
+<line x1="476" y1="245" x2="894" y2="275" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="582.9" y="251.0" width="204.2" height="17" fill="#1e1e2e"/>
+<text x="685" y="264.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">Initial: ClientHello (ALPN: h3)</text>
+<line x1="894" y1="290" x2="476" y2="320" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="508.5" y="296.0" width="353.0" height="17" fill="#1e1e2e"/>
+<text x="685" y="309.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">Initial: ServerHello · Handshake: Certificate, Finished</text>
+<line x1="476" y1="335" x2="894" y2="365" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="620.1" y="341.0" width="129.8" height="17" fill="#1e1e2e"/>
+<text x="685" y="354.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">Handshake: Finished</text>
+<text x="392" y="339" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" text-anchor="end" xml:space="preserve"><tspan fill="#cba6f7">time_appconnect</tspan><tspan fill="#7f849c"> (</tspan><tspan fill="#cdd6f4" font-weight="700">TLS_HANDSHAKE</tspan><tspan fill="#7f849c">)</tspan></text>
+<text x="400" y="339" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#a6adc8" text-anchor="start">0.095 s</text>
+<circle cx="470" cy="335" r="3.5" fill="#cba6f7"/>
+<text x="392" y="364" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" text-anchor="end" xml:space="preserve"><tspan fill="#7f849c">time_pretransfer</tspan><tspan fill="#7f849c"> (</tspan><tspan fill="#cdd6f4" font-weight="700">PRE-TRANSFER</tspan><tspan fill="#7f849c">)</tspan></text>
+<text x="400" y="364" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#a6adc8" text-anchor="start">0.095 s</text>
+<circle cx="470" cy="360" r="3.5" fill="#7f849c"/>
+<line x1="476" y1="362" x2="894" y2="392" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="570.5" y="368.0" width="229.0" height="17" fill="#1e1e2e"/>
+<text x="685" y="381.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">1-RTT: SETTINGS, HEADERS (stream 0)</text>
+<line x1="894" y1="405" x2="476" y2="435" stroke="#585b70" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow)" style="color:#585b70"/>
+<rect x="545.7" y="411.0" width="278.6" height="17" fill="#1e1e2e"/>
+<text x="685" y="424.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#6c7086" text-anchor="middle">HANDSHAKE_DONE, SETTINGS (connection setup)</text>
+<rect x="891" y="445" width="18" height="88" rx="4" fill="#fab387" fill-opacity="0.18" stroke="#fab387" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="918" y="493.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#fab387" text-anchor="start" font-style="italic">processing</text>
+<line x1="894" y1="540" x2="476" y2="570" stroke="#fab387" stroke-width="1.4" marker-end="url(#arrow)" style="color:#fab387"/>
+<rect x="623.2" y="546.0" width="123.6" height="17" fill="#1e1e2e"/>
+<text x="685" y="559.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#fab387" text-anchor="middle">HEADERS (stream 0)</text>
+<text x="392" y="574" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" text-anchor="end" xml:space="preserve"><tspan fill="#fab387">time_starttransfer</tspan><tspan fill="#7f849c"> (</tspan><tspan fill="#cdd6f4" font-weight="700">1ST_BYTE</tspan><tspan fill="#7f849c">)</tspan></text>
+<text x="400" y="574" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#a6adc8" text-anchor="start">0.125 s</text>
+<circle cx="470" cy="570" r="3.5" fill="#fab387"/>
+<line x1="894" y1="580" x2="476" y2="610" stroke="#a6e3a1" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6e3a1"/>
+<rect x="632.5" y="586.0" width="105.0" height="17" fill="#1e1e2e"/>
+<text x="685" y="599.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6e3a1" text-anchor="middle">DATA (stream 0)</text>
+<line x1="894" y1="625" x2="476" y2="655" stroke="#a6e3a1" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6e3a1"/>
+<rect x="617.0" y="631.0" width="136.0" height="17" fill="#1e1e2e"/>
+<text x="685" y="644.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6e3a1" text-anchor="middle">DATA, FIN (stream 0)</text>
+<text x="392" y="664" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" text-anchor="end" xml:space="preserve"><tspan fill="#a6e3a1">time_total</tspan><tspan fill="#7f849c"> (</tspan><tspan fill="#cdd6f4" font-weight="700">TOTAL_TIME</tspan><tspan fill="#7f849c">)</tspan></text>
+<text x="400" y="664" font-family="SF Mono,Menlo,Consolas,monospace" font-size="12" fill="#a6adc8" text-anchor="start">0.126 s</text>
+<circle cx="470" cy="660" r="3.5" fill="#a6e3a1"/>
+<path d="M148 140 Q140 140 140 148 L140 177.0 Q140 185.0 134 185.0 Q140 185.0 140 193.0 L140 222 Q140 230 148 230" fill="none" stroke="#89dceb" stroke-width="1.5"/>
+<text x="128" y="181.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#89dceb" text-anchor="end">DNS</text>
+<text x="128" y="196.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#89dceb" text-anchor="end">lookup</text>
+<path d="M148 230 Q140 230 140 238 L140 274.5 Q140 282.5 134 282.5 Q140 282.5 140 290.5 L140 327 Q140 335 148 335" fill="none" stroke="#cba6f7" stroke-width="1.5"/>
+<text x="128" y="278.5" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#cba6f7" text-anchor="end">QUIC + TLS</text>
+<text x="128" y="293.5" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#cba6f7" text-anchor="end">handshake</text>
+<path d="M148 335 Q140 335 140 341.25 L140 341.25 Q140 347.5 134 347.5 Q140 347.5 140 353.75 L140 353.75 Q140 360 148 360" fill="none" stroke="#7f849c" stroke-width="1.5"/>
+<text x="128" y="351.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="10" fill="#7f849c" text-anchor="end">pre-transfer</text>
+<path d="M148 360 Q140 360 140 368 L140 457.0 Q140 465.0 134 465.0 Q140 465.0 140 473.0 L140 562 Q140 570 148 570" fill="none" stroke="#fab387" stroke-width="1.5"/>
+<text x="128" y="461.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#fab387" text-anchor="end">server</text>
+<text x="128" y="476.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#fab387" text-anchor="end">wait</text>
+<path d="M148 570 Q140 570 140 578 L140 607.0 Q140 615.0 134 615.0 Q140 615.0 140 623.0 L140 652 Q140 660 148 660" fill="none" stroke="#a6e3a1" stroke-width="1.5"/>
+<text x="128" y="611.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#a6e3a1" text-anchor="end">body</text>
+<text x="128" y="626.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#a6e3a1" text-anchor="end">download</text>
+<line x1="40" y1="700" x2="960" y2="700" stroke="#585b70" stroke-width="1" stroke-dasharray="6 5"/>
+<rect x="321.5" y="690" width="357.0" height="20" fill="#1e1e2e"/>
+<text x="500" y="704" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#a6adc8" text-anchor="middle">next run with --reuse: same QUIC connection, new stream</text>
+<text x="392" y="732" font-family="SF Mono,Menlo,Consolas,monospace" font-size="11" fill="#7f849c" text-anchor="end" font-style="italic">DNS · TLS_HANDSHAKE = reused, TCP_CONNECT = n/a</text>
+<line x1="476" y1="750" x2="894" y2="780" stroke="#a6adc8" stroke-width="1.4" marker-end="url(#arrow)" style="color:#a6adc8"/>
+<rect x="623.2" y="756.0" width="123.6" height="17" fill="#1e1e2e"/>
+<text x="685" y="769.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#bac2de" text-anchor="middle">HEADERS (stream 4)</text>
+<rect x="891" y="785" width="18" height="20" rx="4" fill="#fab387" fill-opacity="0.18" stroke="#fab387" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="918" y="799.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#fab387" text-anchor="start" font-style="italic">processing</text>
+<line x1="894" y1="810" x2="476" y2="840" stroke="#fab387" stroke-width="1.4" marker-end="url(#arrow)" style="color:#fab387"/>
+<rect x="589.1" y="816.0" width="191.8" height="17" fill="#1e1e2e"/>
+<text x="685" y="829.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#fab387" text-anchor="middle">HEADERS, DATA, FIN (stream 4)</text>
+<path d="M148 748 Q140 748 140 756 L140 786.0 Q140 794.0 134 794.0 Q140 794.0 140 802.0 L140 832 Q140 840 148 840" fill="none" stroke="#fab387" stroke-width="1.5"/>
+<text x="128" y="790.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#fab387" text-anchor="end">warm</text>
+<text x="128" y="805.0" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" fill="#fab387" text-anchor="end">request</text>
+<line x1="40" y1="865" x2="960" y2="865" stroke="#313244" stroke-width="1"/>
+<text x="40" y="887" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6adc8" text-anchor="start">QUIC carries TLS 1.3 inside its own handshake over UDP, so TLS_HANDSHAKE is the whole QUIC handshake, measured from the end of DNS. libcurl sets</text>
+<text x="40" y="904" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6adc8" text-anchor="start">time_connect partway through it, which is why check-endpoint shows TCP_CONNECT as n/a. Each run is a fresh 1-RTT handshake with no 0-RTT.</text>
+<text x="40" y="921" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="11" fill="#a6adc8" text-anchor="start">Needs --http3-only and a libcurl built with HTTP/3. Times are from one run against cloudflare.com.</text>
+</svg>

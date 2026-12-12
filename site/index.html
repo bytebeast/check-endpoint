@@ -211,18 +211,19 @@
       <div class="card"><code>live</code><h3>Live streaming output</h3><p>Each phase prints as it completes. A hang stalls visibly at the phase that's stuck.</p></div>
       <div class="card"><code>deltas</code><h3>Per-phase deltas</h3><p>Every column is that phase alone, not a running total. Only TOTAL_TIME accumulates.</p></div>
       <div class="card"><code>--stats</code><h3>Percentile summary</h3><p>min, p50 through p99, max, mean and stdev per phase across <code>-c N</code> runs. Tail latency, not averages.</p></div>
+      <div class="card"><code>--reuse</code><h3>Cold vs warm connections</h3><p>Run 1 pays for DNS, TCP and TLS; the rest reuse its connection. <code>--stats</code> and the exporter report the two apart.</p></div>
       <div class="card"><code>--assert-status --max-ttfb</code><h3>CI and cron ready</h3><p>Exits non-zero when a status or phase budget is breached. Drops straight into pipelines.</p></div>
       <div class="card"><code>--expect-body --expect-regex</code><h3>Body validation</h3><p>Fail when the body is wrong, not just the status code. Catches soft-error 200s.</p></div>
       <div class="card"><code>&lt;DNS-FAIL&gt; &lt;TLS-FAIL&gt; &lt;TO&gt;</code><h3>Failure markers</h3><p>Printed in exactly the column that broke, so you see where it failed, not just that it did.</p></div>
       <div class="card"><code>auto</code><h3>Self-explaining TLS failures</h3><p>Verify reason plus the offending certificate, read off the connection that failed. No re-run.</p></div>
-      <div class="card"><code>--tls-info</code><h3>Certificate inspection</h3><p>Issuer, SANs and days until expiry, colored as the deadline gets close.</p></div>
+      <div class="card"><code>--tls-info</code><h3>Certificate inspection</h3><p>Issuer, SANs and days until expiry, colored as the deadline gets close, plus the negotiated TLS version, cipher and key exchange.</p></div>
       <div class="card"><code>-S</code><h3>Streaming and SSE</h3><p>Times every chunk as it arrives. CHUNKS, AVG_GAP and MAX_GAP show stalls mid-stream.</p></div>
       <div class="card"><code>-S --stats</code><h3>Gap percentiles (ITL)</h3><p>Distribution over every inter-chunk gap. Meaningful at <code>-c 1</code>, and it spots proxy batching.</p></div>
       <div class="card"><code>-P / -p IP</code><h3>IP pinning</h3><p>Hold every run on one backend instead of measuring a different one per DNS round-robin.</p></div>
       <div class="card"><code>--server-hints</code><h3>Per-request provenance</h3><p>Which server, edge, CDN or backend answered each request, flagged constant or varied.</p></div>
       <div class="card"><code>--show-headers --capture-header</code><h3>Header capture</h3><p>Cache HIT/MISS verdict, plus any response header you name, tracked per request.</p></div>
       <div class="card"><code>REDIRECT</code><h3>Redirect accounting</h3><p>Hop count and time in their own column, so TOTAL_TIME always adds up.</p></div>
-      <div class="card"><code>--http2 --http3-only</code><h3>HTTP/2 and HTTP/3</h3><p>Request h2, or force h3 over QUIC. The PROTO column shows what was actually negotiated.</p></div>
+      <div class="card"><code>--http2 --http3-only</code><h3>HTTP/2 and HTTP/3</h3><p>Request h2, or force h3 over QUIC. The PROTO column shows what was actually negotiated, and a note flags a server advertising h3 you didn't use.</p></div>
       <div class="card"><code>-b -j --show-cookies</code><h3>Cookies and sessions</h3><p>Cookies persist across every run in an invocation. Test login flows and session affinity.</p></div>
       <div class="card"><code>--capture-on failed</code><h3>Output capture</h3><p>Full responses written to disk for the runs that matter, without moving the timings.</p></div>
       <div class="card"><code>-H -d -X -4 -6</code><h3>curl-compatible flags</h3><p>Auth headers, POST bodies, methods, IP family. Your muscle memory already works.</p></div>
@@ -239,6 +240,14 @@
     <h2>The same timers as <code>curl -w</code>.</h2>
     <p class="intro">curl prints each timer as a running total from the start of the request. check-endpoint prints the gap between one timer and the next, in the column named in brackets.</p>
     <img class="diagram" src="curl-timeline.svg" width="1000" height="900" loading="lazy" alt="Sequence diagram of an HTTPS request between client, DNS resolver and web server, marking where libcurl sets each curl -w timer and the check-endpoint column that phase fills: time_namelookup (DNS), time_connect (TCP_CONNECT), time_appconnect (TLS_HANDSHAKE), time_pretransfer (PRE-TRANSFER), time_posttransfer (UPLOAD), time_starttransfer (1ST_BYTE), time_total (TOTAL_TIME)">
+  </section>
+
+  <section id="protocols">
+    <div class="eyebrow">HTTP/2 and HTTP/3</div>
+    <h2>Same timers, different wire.</h2>
+    <p class="intro">HTTP/2 picks <code>h2</code> inside the TLS handshake, so its timers land where HTTP/1.1's do, and each request is a stream on one connection. HTTP/3 runs QUIC over UDP with TLS 1.3 built in, so the transport and TLS handshakes are one round trip: TCP_CONNECT is <code>n/a</code> and TLS_HANDSHAKE is the whole QUIC handshake. Both show what <code>--reuse</code> does to the next run.</p>
+    <img class="diagram" src="http2-timeline.svg" width="1000" height="1040" loading="lazy" alt="Sequence diagram of an HTTP/2 request: DNS, TCP and TLS handshakes as for HTTP/1.1 with ALPN choosing h2, then preface, SETTINGS and HEADERS on stream 1, the response HEADERS ending 1ST_BYTE and DATA frames ending TOTAL_TIME, and a --reuse run sending stream 3 on the same connection">
+    <img class="diagram" src="http3-timeline.svg" width="1000" height="940" loading="lazy" style="margin-top: 28px" alt="Sequence diagram of an HTTP/3 request: DNS, then a single QUIC and TLS 1.3 handshake over UDP ending time_appconnect, so TCP_CONNECT is n/a, then SETTINGS and HEADERS on stream 0, the response HEADERS ending 1ST_BYTE and DATA ending TOTAL_TIME, and a --reuse run sending stream 4 on the same QUIC connection">
   </section>
 
   <section id="install">

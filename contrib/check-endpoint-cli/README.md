@@ -11,6 +11,8 @@ image is a daemon; this one is a command.
 The image uses PyPI's prebuilt pycurl wheel, whose bundled libcurl is built
 without HTTP/3, so `--http3-only` exits with code `2` here. Run the script
 locally against a libcurl that has it (Homebrew's does) to probe over QUIC.
+When a server advertises HTTP/3 in `Alt-Svc`, the note after the table says
+this build cannot measure it rather than suggesting `--http3-only`.
 
 ## Build
 
@@ -191,8 +193,9 @@ warning on stderr when a run was throttled.
 
 **Service mesh sidecars are in the path.** With Istio or Linkerd injected you
 are measuring the mesh, not the endpoint — TLS is terminated and re-originated
-by the sidecar, so `TLS_HANDSHAKE` describes the proxy's connection and the
-certificate `--tls-info` reports is the mesh's. Add
+by the sidecar, so `TLS_HANDSHAKE` describes the proxy's connection, and the
+certificate and negotiated `tls:` parameters `--tls-info` reports are the
+mesh's. Add
 `sidecar.istio.io/inject: "false"` to the pod annotations to probe past it, or
 keep it and know what you are looking at.
 

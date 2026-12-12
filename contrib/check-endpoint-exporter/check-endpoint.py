@@ -3459,12 +3459,14 @@ WHAT IT CAN FIND
       run, not with TLS_HANDSHAKE alone
     - Every run does a full handshake: TLS sessions are not resumed
       between runs, so this column does not show whether the server
-      supports resumption
+      supports resumption. With --reuse there is no handshake after run 1
+      at all, and the column reads "reused"
     - Slow OCSP validation or long cert chains: consistently elevated TLS
       time even without load
     - TLS 1.2 vs 1.3: 1.3 completes in one round-trip and 1.2 needs two,
       so a handshake at roughly twice the TCP time suggests the server
-      negotiated 1.2
+      negotiated 1.2. --tls-info's tls: line shows the version, cipher
+      and key exchange group actually negotiated
     - n/a on an http:// URL is expected; a value here on an http:// URL
       means the request was redirected to HTTPS - check REDIRECT
     - Certificate expiry: pair with --tls-info for issuer, SANs, and days
@@ -3535,7 +3537,10 @@ WHAT IT CAN FIND
       if they don't, compression isn't configured, which is the finding
     - TCP slow-start on large bodies: every run uses a fresh connection,
       so every large body pays for slow-start; a long BODY_DL on a big
-      response is partly the client ramping up, not only the server
+      response is partly the client ramping up, not only the server.
+      --reuse keeps the connection, whose congestion window has already
+      grown if earlier runs moved enough data, so comparing its BODY_DL
+      with a cold run's separates slow-start from the server
 
   [TOTAL_TIME] End-to-end budget
     - The only cumulative column: every other timing column is that
@@ -3587,7 +3592,8 @@ WHAT IT CAN FIND
       HTTP/3, so an HTTP/3-capable endpoint shows h2 without the flag. When
       an https:// response advertises h3 in its Alt-Svc header and the run
       used h1 or h2, a note on stderr after the table says so, with the
-      header value
+      header value. It suggests --http3-only only when this libcurl has
+      HTTP/3; otherwise it says the flag cannot measure it here
 
   [CHUNKS] [AVG_GAP] [MAX_GAP] Streaming responses (-S/--stream only)
     Without -S, a streaming response is still measured meaningfully:
@@ -3998,6 +4004,9 @@ EXAMPLES
 
   Percentile summary across 20 runs:
       ./check-endpoint.py -c 20 --stats https://example.com
+
+  Cold vs warm: run 1 opens the connection, runs 2-10 reuse it:
+      ./check-endpoint.py -c 10 --reuse --stats https://example.com
 
   CI health check (nonzero exit if slow or not 200):
       ./check-endpoint.py --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health

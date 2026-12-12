@@ -242,6 +242,7 @@ def sample_output_2() -> list[str]:
             ),
         ),
         ce_block("-c", "20", "--stats", "https://www.nfl.com"),
+        ce_block("-c", "5", "--reuse", "--stats", "https://www.cloudflare.com"),
     ]
 
 
