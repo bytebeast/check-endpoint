@@ -76,6 +76,10 @@ VERSION_FILES = [
         "contrib/check-endpoint-exporter/kubernetes/deployment.yaml",
         re.compile(r"check-endpoint-exporter:(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"),
     ),
+    (
+        "site/index.html",
+        re.compile(r'<div class="pill"><b>v(?P<version>[0-9]+\.[0-9]+\.[0-9]+)</b>'),
+    ),
 ]
 
 CHANGELOG = "CHANGELOG.md"

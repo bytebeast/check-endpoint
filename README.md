@@ -259,7 +259,8 @@ are driven by flags rather than by a single field.
 - **Firewall / filtering** - `<CONN-FAIL>` on specific ports or from specific
   network paths
 - **A real handshake on every row** - each run opens a new connection, so
-  `TCP_CONNECT` is measured every time, not just on run 1
+  `TCP_CONNECT` is measured every time, not just on run 1. With `--reuse` only
+  run 1 connects and later rows read `reused`
 - **Packet loss** - an occasional TCP time several times the median, with the
   rest steady, suggests a lost SYN being retransmitted
 - **A proxy shortens what you're measuring** - with a proxy in the path this
@@ -273,11 +274,15 @@ are driven by flags rather than by a single field.
   `TLS_HANDSHAKE` alone
 
 - **Every run does a full handshake** - TLS sessions are not resumed between
-  runs, so this column does not show whether the server supports resumption
+  runs, so this column does not show whether the server supports resumption.
+  With `--reuse` there is no handshake after run 1 at all, and the column reads
+  `reused`
 - **Slow OCSP validation or long cert chains** - consistently elevated TLS time
   even without load
 - **TLS 1.2 vs 1.3** - 1.3 completes in one round-trip and 1.2 needs two, so a
-  handshake at roughly twice the TCP time suggests the server negotiated 1.2
+  handshake at roughly twice the TCP time suggests the server negotiated 1.2.
+  The `tls:` line of `--tls-info` shows the version, cipher and key exchange
+  group actually negotiated
 - **`n/a` on an `http://` URL is expected**; a _value_ here on an `http://` URL
   means the request was redirected to HTTPS - check the `REDIRECT` column
 - **Certificate expiry** - pair with `--tls-info` for issuer, SANs, and days
@@ -380,7 +385,10 @@ The most diagnostic column in the table.
   compression isn't configured, which is the finding
 - **TCP slow-start on large bodies** - every run uses a fresh connection, so
   every large body pays for slow-start; a long `BODY_DL` on a big response is
-  partly the client ramping up, not only the server
+  partly the client ramping up, not only the server. `--reuse` keeps the
+  connection, whose congestion window has already grown if earlier runs moved
+  enough data, so comparing its `BODY_DL` with a cold run's separates
+  slow-start from the server
 
 ### `[TOTAL_TIME]` - End-to-end budget
 
@@ -441,9 +449,11 @@ The most diagnostic column in the table.
   `h3` entry in its `Alt-Svc` header and the run used `h1` or `h2`, a note on
   stderr after the table says so and shows the header, for example
   `note: the server advertises HTTP/3 (alt-svc: h3=":443"; ma=86400); add
-  --http3-only to measure it`. An entry naming a different host or port means
-  the h3 endpoint is elsewhere, so `--http3-only` against the same URL may still
-  fail
+  --http3-only to measure it`. On a libcurl without HTTP/3, such as PyPI's
+  pycurl wheel and the container image, it says `--http3-only` cannot measure it
+  there instead of suggesting a flag that would exit `2`. An entry naming a
+  different host or port means the h3 endpoint is elsewhere, so `--http3-only`
+  against the same URL may still fail
 
 ### `[CHUNKS]` `[AVG_GAP]` `[MAX_GAP]` - Streaming responses (SSE / chunked transfer)
 
@@ -1018,6 +1028,9 @@ Things to know before you ship it around:
 # Percentile summary across 20 runs
 ./check-endpoint.py -c 20 --stats https://example.com
 
+# Cold vs warm: run 1 opens the connection, runs 2-10 reuse it
+./check-endpoint.py -c 10 --reuse --stats https://example.com
+
 # CI health check: exit non-zero if not 200, or slower than the thresholds
 ./check-endpoint.py --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health
 
@@ -1124,7 +1137,7 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 | `--max-dns` / `-tcp` / `-tls` / `-download DUR` | Fail if that individual phase exceeds `DUR`                                                                                                                                                           |
 | `--expect-body STR`                             | Fail if the response body does not contain `STR`                                                                                                                                                      |
 | `--expect-regex RE`                             | Fail if the response body does not match regex `RE`                                                                                                                                                   |
-| `--tls-info`                                    | After the run, print TLS certificate details (issuer, expiry with days left, SANs). Only needed when the handshake succeeds - a `<TLS-FAIL>` prints the certificate and the reason automatically       |
+| `--tls-info`                                    | After the run, print TLS certificate details (issuer, expiry with days left, SANs) and the negotiated TLS version, cipher and key exchange group. A `<TLS-FAIL>` prints the certificate on its own    |
 | `--show-headers`                                | After the run, print selected response headers and the cache `HIT`/`MISS` verdict                                                                                                                     |
 | `--server-hints`                                | After the run, print a per-request summary of server/edge/CDN/backend-identifying headers, flagging which values stay constant, vary, or change every request                                         |
 | `--capture-header NAME`                         | Capture a specific response header by name and show its value per request in that summary (repeatable, case-insensitive)                                                                              |
@@ -1813,6 +1826,7 @@ columns here are per-phase deltas.
 | Failure markers                                        | `exitcode`, `errormsg`                        | The marker comes from the exit code; the TLS FAILURE block prints `errormsg`. Captures record the exit code |
 | `--tls-info`, TLS FAILURE block                        | `certs`, `num_certs`                          | The chain is parsed and the leaf certificate printed                                                        |
 | `tls:` line in `--tls-info`                            | none                                          | libcurl's `-v` line `SSL connection using ...`, printed as is                                               |
+| `reused` in `DNS`/`TCP_CONNECT`/`TLS_HANDSHAKE`        | `num_connects`                                | `0` with `--reuse` means the request went out on an already-open connection                                 |
 | `local-port=` in `--server-hints` and captures         | `local_port`                                  | As is                                                                                                       |
 | `--show-headers`, `--server-hints`, `--capture-header` | `header{name}`, `header_json`, `content_type` | Selected response headers by name                                                                           |
 | `CHUNKS`, `AVG_GAP`, `MAX_GAP` (`-S`)                  | none                                          | curl has no per-chunk timing; check-endpoint timestamps every libcurl write callback                        |
@@ -1830,7 +1844,7 @@ stamped on the `100`; see [`[UPLOAD]`](#upload---request-body-upload-only-with--
 | `time_queue`                                                                                      | Time spent queued in a multi handle before starting (curl 8.12.0). check-endpoint drives one handle at a time, so it is always ~0 |
 | `remote_port`                                                                                     | The port from the URL, or the proxy's port. Nothing the URL doesn't already say                                                   |
 | `local_ip`                                                                                        | The address of the machine running the probe. The same on every row                                                               |
-| `num_connects`, `conn_id`, `xfer_id`                                                              | Every run uses a new handle and opens a new connection, so these only change when a redirect moves to another host                |
+| `conn_id`, `xfer_id`                                                                              | Not printed. With `--reuse`, consecutive runs share a `conn_id`; `num_connects` is what marks it (above)                          |
 | `ssl_verify_result`, `proxy_ssl_verify_result`                                                    | A verification failure already shows as `<TLS-FAIL>` and the TLS FAILURE block names the cause in words                           |
 | `tls_earlydata`                                                                                   | Only non-zero when TLS early data (0-RTT) is turned on, which check-endpoint never does                                           |
 | `proxy_used`, `http_connect`                                                                      | No proxy reporting. A proxy picked up from `https_proxy` still works, and its `CONNECT` time lands in `PRE-TRANSFER`              |
@@ -1843,6 +1857,32 @@ stamped on the `100`; see [`[UPLOAD]`](#upload---request-body-upload-only-with--
 | `num_retries`                                                                                     | There is no retry option; every run is one attempt                                                                                |
 | `size_delivered`                                                                                  | Bytes written out after decoding. check-endpoint never asks for compression, so it equals `TOTAL_BYTES`                           |
 | `filename_effective`, `ftp_entry_path`, `output`, `stdout`, `stderr`, `onerror`, `urlnum`, `json` | curl command-line plumbing (output files, FTP, `--next` sequences), not something measured about the request                      |
+
+### HTTP/2 and HTTP/3
+
+The diagram above is HTTP/1.1. The timers are the same for the other two
+protocols, but what happens between them differs.
+
+**HTTP/2** agrees on `h2` through ALPN inside the TLS handshake, so it costs no
+extra round trip and every timer lands where it does for HTTP/1.1. The request
+is a `HEADERS` frame on a stream, and `1ST_BYTE` ends at the response `HEADERS`
+frame. With `--reuse`, the next run sends its request as a new stream on the
+same connection, which is why its `DNS`, `TCP_CONNECT` and `TLS_HANDSHAKE` read
+`reused`.
+
+<p align="center">
+  <img src="images/http2-timeline.png" alt="curl -w timers on an HTTP/2 request: DNS, TCP and TLS handshakes as for HTTP/1.1 with ALPN choosing h2, then preface, SETTINGS and HEADERS on stream 1, the response HEADERS ending 1ST_BYTE and DATA frames ending TOTAL_TIME, and a --reuse run sending stream 3 on the same connection">
+</p>
+
+**HTTP/3** (`--http3-only`) runs over QUIC on UDP. QUIC carries TLS 1.3 inside
+its own handshake, so the transport and TLS handshakes are one round trip:
+`TCP_CONNECT` is `n/a` and `TLS_HANDSHAKE` covers the whole QUIC handshake from
+the end of DNS. Compare it with `TCP_CONNECT` + `TLS_HANDSHAKE` from an `h2` run,
+not with `TLS_HANDSHAKE` alone.
+
+<p align="center">
+  <img src="images/http3-timeline.png" alt="curl -w timers on an HTTP/3 request: DNS, then a single QUIC and TLS 1.3 handshake over UDP ending time_appconnect, so TCP_CONNECT is n/a, then SETTINGS and HEADERS on stream 0, the response HEADERS ending 1ST_BYTE and DATA ending TOTAL_TIME, and a --reuse run sending stream 4 on the same QUIC connection">
+</p>
 
 ---
 

@@ -80,6 +80,14 @@ def test_write_versions_bumps_every_file(tmp_path, monkeypatch):
     assert 'APP_VERSION = "1.0.1"' in (tmp_path / "b.py").read_text()
 
 
+def test_every_version_file_matches_in_the_repo():
+    # A pattern that stopped matching only fails at release time, when
+    # write_versions refuses to run. Catch it on the PR that broke it.
+    root = Path(release.__file__).resolve().parents[2]
+    for name, pattern in release.VERSION_FILES:
+        assert pattern.search((root / name).read_text()), name
+
+
 # ----------------------------------------------------------- main()
 
 
