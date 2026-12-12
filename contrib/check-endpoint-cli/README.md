@@ -8,9 +8,9 @@ For scraping metrics continuously, use
 [`contrib/check-endpoint-exporter/`](../check-endpoint-exporter/) instead. That
 image is a daemon; this one is a command.
 
-The image's libcurl comes from Debian and is built without HTTP/3, so
-`--http3-only` exits with code `2` here. Run the script locally against a
-libcurl that has it (Homebrew's does) to probe over QUIC.
+The image uses PyPI's prebuilt pycurl wheel, whose bundled libcurl is built
+without HTTP/3, so `--http3-only` exits with code `2` here. Run the script
+locally against a libcurl that has it (Homebrew's does) to probe over QUIC.
 
 ## Build
 
@@ -36,7 +36,7 @@ docker build --build-arg EXTRA_PACKAGES="dnsutils curl iputils-ping" \
 ```
 
 `EXTRA_PACKAGES` is a space-separated list of Debian package names, passed
-straight to `apt-get install` in the runtime stage. Names have to be exactly
+straight to the image's `apt-get install`. Names have to be exactly
 what the archive calls them: `netcat` is a virtual package and fails, use
 `netcat-openbsd`; there is no `iputils` or `ping` package, the binaries ship
 separately as `iputils-ping`, `iputils-tracepath` and `iputils-arping`. To

@@ -549,11 +549,12 @@ run, typically a trace or request id).
   but 3.8 is end-of-life, so 3.9 or newer is recommended.
 - **[pycurl](https://pypi.org/project/pycurl/)** - the only Python dependency;
   everything else the script uses is in the standard library.
-- **A C toolchain and Python headers** - PyPI publishes no pycurl wheels for
-  Linux or BSD, so `pip install pycurl` always compiles from source there.
-  Windows and macOS get prebuilt wheels, the macOS ones with libcurl and OpenSSL
-  bundled inside, so the libcurl and TLS backend items below only apply when
-  building from source.
+- **A C toolchain and Python headers** - only when pip builds pycurl from
+  source. PyPI publishes prebuilt wheels for CPython 3.10+ on Windows, macOS and
+  Linux (glibc 2.28+, x86_64 and aarch64), with libcurl and OpenSSL bundled
+  inside, so the libcurl and TLS backend items below only apply elsewhere
+  (Python 3.9, Alpine, BSD, older glibc, other architectures) or when you build
+  from source on purpose, for example to get HTTP/3.
 - **System libcurl _and_ its development headers** - pycurl links against
   libcurl at build time and needs `curl-config` on `PATH` to find it. Having the
   `curl` binary installed is not sufficient; the `-dev` / `-devel` package is
@@ -564,8 +565,8 @@ run, typically a trace or request id).
   and prints how to rebuild.
 - **libcurl built with HTTP/3** - only needed for `--http3-only`. Check with
   `curl --version | grep -i HTTP3`. Homebrew's curl has it; many distribution
-  packages don't, including the Debian libcurl in the container images. Without
-  it, `--http3-only` exits with code `2`.
+  packages and PyPI's prebuilt pycurl wheels (which the container images use)
+  don't. Without it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -848,10 +849,10 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
     -- -c 10 --stats https://my-svc.my-ns.svc.cluster.local/health
 ```
 
-The image is the same script with pycurl already compiled against Debian's
-libcurl, so every platform caveat above is handled for you. The one thing it
-can't do is HTTP/3: Debian's libcurl is built without it, so `--http3-only`
-needs a local install against a libcurl that has it.
+The image is the same script with PyPI's prebuilt pycurl wheel, which bundles
+its own libcurl and OpenSSL, so every platform caveat above is handled for you.
+The one thing it can't do is HTTP/3: that bundled libcurl is built without it,
+so `--http3-only` needs a local install against a libcurl that has it.
 
 Probing from inside a cluster measures a genuinely different path, which is the
 point, but two Kubernetes defaults will distort the numbers if you don't know

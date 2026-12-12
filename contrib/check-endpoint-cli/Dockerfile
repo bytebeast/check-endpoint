@@ -14,30 +14,10 @@
 #       -t ghcr.io/bytebeast/check-endpoint:dev --push .
 
 # Pinned so the image is reproducible: without this, a new pycurl release
-# silently changes what gets built. Bump deliberately.
+# silently changes what gets installed, including its bundled libcurl. Bump
+# deliberately.
 ARG PYCURL_VERSION=7.47.0
 
-# ---- stage 1: build the pycurl wheel ----------------------------------------
-FROM python:3.12-slim AS builder
-ARG PYCURL_VERSION
-
-# hadolint ignore=DL3008
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        libcurl4-openssl-dev \
-        libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Pin the TLS backend explicitly. Debian's libcurl4 is OpenSSL-linked, but if
-# pycurl guesses a different backend the wheel builds cleanly and then dies at
-# import with "link-time ssl backend is different from compile-time ssl
-# backend" - a failure that only shows up in stage 2, long after the build
-# looked like it worked.
-ENV PYCURL_SSL_LIBRARY=openssl
-RUN pip wheel --no-cache-dir --wheel-dir /wheels "pycurl==${PYCURL_VERSION}"
-
-# ---- stage 2: runtime -------------------------------------------------------
 FROM python:3.12-slim
 ARG PYCURL_VERSION
 
@@ -50,22 +30,22 @@ ARG PYCURL_VERSION
 
 ARG EXTRA_PACKAGES=""
 
-# libcurl4        - required by pycurl at runtime
 # ca-certificates - required for TLS verification, which is on by default.
 #                   Without it EVERY https target returns <TLS-FAIL>, which
 #                   looks identical to a genuinely broken certificate.
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        libcurl4 \
         ca-certificates \
         ${EXTRA_PACKAGES} \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /wheels /wheels
-RUN pip install --no-cache-dir --no-index --find-links=/wheels \
-        "pycurl==${PYCURL_VERSION}" \
-    && rm -rf /wheels \
+# pycurl's manylinux wheel bundles its own libcurl and OpenSSL, so nothing is
+# compiled and Debian's libcurl is never used. --only-binary turns a missing
+# wheel (a new architecture, say) into a build failure instead of a source
+# build with no compiler. That bundled libcurl has no HTTP/3, so --http3-only
+# exits with 2 here.
+RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
     # pip exists only to place that wheel. Nothing at runtime uses it, it
     # carries CVEs of its own (CVE-2025-8869, CVE-2026-6357, CVE-2026-3219,
     # CVE-2026-8643), and removing it also removes the only package-install
