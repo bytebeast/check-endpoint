@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.6.1 (2026-12-12)
+
+### Bug Fixes
+
+- **cli**: colour h3 like h2 in the PROTO column
+
+### Documentation
+
+- note the container images have no HTTP/3
+
 ## v3.6.0 (2026-12-12)
 
 ### Features
