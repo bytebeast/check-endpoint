@@ -328,6 +328,12 @@ def test_success_row(servers):
     assert "TLS_HANDSHAKE" not in cells  # plain http: n/a
 
 
+def test_tls_info_shows_negotiated_parameters(servers):
+    r = run_cli("-k", "--tls-info", servers["tls_bad_cert"], env={"NO_COLOR": "1"})
+    tls = next(ln for ln in r.stdout.splitlines() if ln.startswith("  tls:"))
+    assert "TLSv1." in tls, tls
+
+
 def test_marker_columns_fit_every_marker():
     longest = max(len(m) for m in ce.ERROR_MARKERS.values())
     for key, _label, width in (*ce.FIELDS, ce.UPLOAD_FIELD):

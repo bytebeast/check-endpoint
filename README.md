@@ -124,7 +124,8 @@ it in ways that aren't as convenient with the curl command-line interface.
   run when the body is wrong, not just when the status code is
 - **TLS certificate inspection** - `--tls-info` prints the certificate issuer,
   expiry with days remaining (colored yellow as it nears expiry, red once
-  expired), and Subject Alternative Names. Not needed to diagnose a failure -
+  expired), Subject Alternative Names, and the negotiated TLS version, cipher
+  and key exchange group. Not needed to diagnose a failure -
   the same block prints on its own when a handshake fails
 - **Response header capture** - `--show-headers` prints selected response
   headers and a detected cache `HIT`/`MISS` verdict, handy for debugging CDNs
@@ -1239,6 +1240,20 @@ Prints the server certificate's subject, issuer, expiry date with days remaining
 Alternative Names. Useful for catching a certificate that is about to lapse
 before your users do.
 
+The last line shows what the handshake negotiated, over TCP or QUIC alike:
+
+```
+  tls:      TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 / id-ecPublicKey
+```
+
+That is TLS version, cipher, key exchange group and the server's key type. A
+group like `X25519MLKEM768` means the connection used a post-quantum hybrid key
+exchange. The text is libcurl's own `-v` line, printed as is, so its layout
+depends on the TLS library libcurl was built with. It is absent when the
+handshake never completed. A `<TLS-FAIL>` from certificate verification may
+still show it, on builds that verify after the handshake (macOS with Apple
+SecTrust does).
+
 You do not need this flag to diagnose a *failure* - the same block prints
 automatically whenever a run ends in `<TLS-FAIL>`, along with libcurl's
 description of what went wrong. See
@@ -1686,6 +1701,7 @@ columns here are per-phase deltas.
 | `PROTO`                                                | `http_version`                                | `1.1` → `h1`, `1.0` → `h1.0`, `2` → `h2`, `3` → `h3`                                                        |
 | Failure markers                                        | `exitcode`, `errormsg`                        | The marker comes from the exit code; the TLS FAILURE block prints `errormsg`. Captures record the exit code |
 | `--tls-info`, TLS FAILURE block                        | `certs`, `num_certs`                          | The chain is parsed and the leaf certificate printed                                                        |
+| `tls:` line in `--tls-info`                            | none                                          | libcurl's `-v` line `SSL connection using ...`, printed as is                                               |
 | `local-port=` in `--server-hints` and captures         | `local_port`                                  | As is                                                                                                       |
 | `--show-headers`, `--server-hints`, `--capture-header` | `header{name}`, `header_json`, `content_type` | Selected response headers by name                                                                           |
 | `CHUNKS`, `AVG_GAP`, `MAX_GAP` (`-S`)                  | none                                          | curl has no per-chunk timing; check-endpoint timestamps every libcurl write callback                        |
