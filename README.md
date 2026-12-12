@@ -72,8 +72,9 @@ it in ways that aren't as convenient with the curl command-line interface.
   by the offending certificate. No flag, and no re-run: the certificate is read
   off the connection that actually failed
 - **Clear empty-cell conventions** - a dim `n/a` marks a phase that structurally
-  doesn't apply (e.g. `TLS_HANDSHAKE` on plain `http://`, or `REDIRECT` when
-  none occurred); a dim `-` marks a field that's empty for any other reason
+  doesn't apply (e.g. `TLS_HANDSHAKE` on plain `http://`, `TCP_CONNECT` with
+  `--http3-only`, or `REDIRECT` when none occurred); a dim `-` marks a field
+  that's empty for any other reason
 - **IP pinning** - pin repeated requests to one IP to avoid measuring different
   backends across a DNS round-robin
 - **Streaming / chunked-transfer testing** - `-S`/`--stream` times every chunk
@@ -555,18 +556,19 @@ run, typically a trace or request id).
   inside, so the libcurl and TLS backend items below only apply elsewhere
   (Python 3.9, Alpine, BSD, older glibc, other architectures) or when you build
   from source on purpose, for example to get HTTP/3.
-- **System libcurl _and_ its development headers** - pycurl links against
-  libcurl at build time and needs `curl-config` on `PATH` to find it. Having the
+- **For a source build: system libcurl _and_ its development headers** - pycurl
+  links against libcurl at build time and needs `curl-config` on `PATH` to find it. Having the
   `curl` binary installed is not sufficient; the `-dev` / `-devel` package is
   what provides `curl-config`.
-- **A matching TLS backend** - see the warning below.
-- **libcurl built with nghttp2** - only needed for `--http2`. Check with
-  `curl --version | grep -i HTTP2`; without it, `--http2` exits with code `2`
-  and prints how to rebuild.
-- **libcurl built with HTTP/3** - only needed for `--http3-only`. Check with
-  `curl --version | grep -i HTTP3`. Homebrew's curl has it; many distribution
-  packages and PyPI's prebuilt pycurl wheels (which the container images use)
-  don't. Without it, `--http3-only` exits with code `2`.
+- **For a source build: a matching TLS backend** - see the warning below.
+- **libcurl built with nghttp2** - only needed for `--http2`. The Linux wheels
+  include it. Look for `nghttp2` in `python3 -c 'import pycurl;
+  print(pycurl.version)'`; without it, `--http2` exits with code `2` and prints
+  how to rebuild.
+- **libcurl built with HTTP/3** - only needed for `--http3-only`. Look for
+  `nghttp3` in the same output. Homebrew's curl has it; PyPI's prebuilt pycurl
+  wheels (which the container images use) and many distribution packages don't,
+  so it takes a source build. Without it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -593,8 +595,11 @@ all agree on the minimum version.
 
 ## Installation
 
-The general shape is the same everywhere: install the build dependencies, then
-install pycurl into a virtualenv with the SSL backend pinned.
+On Python 3.10+ with Linux (x86_64 or aarch64), macOS or Windows,
+`pip install pycurl` installs a prebuilt wheel and there's nothing to build.
+Everywhere else pip compiles it, so install your platform's build dependencies
+from [Platform Notes](#platform-notes) first. `PYCURL_SSL_LIBRARY=openssl` below
+pins the TLS backend for a source build and is ignored for a wheel.
 
 > **Or skip the build entirely.** `docker run --rm -it
 > ghcr.io/bytebeast/check-endpoint:3 https://example.com` needs nothing installed
@@ -625,7 +630,7 @@ chmod +x check-endpoint.py
 > so a bare `pip install` refuses to run. The flag works, but it drops a
 > compiled extension into a directory the package manager owns. A virtualenv
 > sidesteps the conflict entirely, and most of these platforms also ship a
-> packaged pycurl (see below) if you'd rather not compile at all.
+> packaged pycurl (see below) if you'd rather not use pip at all.
 
 Verify the install on any platform:
 
@@ -634,16 +639,20 @@ python3 -c 'import pycurl; print(pycurl.version)'
 ```
 
 That prints the libcurl version **and** its TLS backend on one line. If it
-prints without error, the backends matched and the script will run. Then
-confirm HTTP/2 support if you plan to use `--http2`:
-
-```bash
-curl --version | grep -i HTTP2
-```
+prints without error, the backends matched and the script will run. The same
+line lists `nghttp2` when `--http2` will work and `nghttp3` when `--http3-only`
+will. Check here rather than with `curl --version`: a wheel brings its own
+libcurl, so the system curl can differ from the one the script loads.
 
 ---
 
 ## Platform Notes
+
+The build deps only matter when pip compiles pycurl: Python 3.9, Alpine,
+FreeBSD, or a deliberate source build (for HTTP/3, say). With Python 3.10+ on
+x86_64 or aarch64 Linux, a venv and `pip install pycurl` are enough. If a wheel
+install then reports `<TLS-FAIL>` against every endpoint, point `--cacert` at
+your platform's bundle from [CA bundle locations](#ca-bundle-locations).
 
 | Platform | Packaged pycurl | Build deps | Platform-specific gotcha |
 | --- | --- | --- | --- |
@@ -667,18 +676,23 @@ there's nothing to compile and Homebrew's curl isn't needed. That also means
 `python3 -c 'import pycurl; print(pycurl.version)'` instead, including for
 `nghttp2` before using `--http2`.
 
-If pip falls back to a source build (no wheel yet for your Python version),
-install Homebrew's curl first. It's keg-only, so prepend it to `PATH` for the
-build:
+The wheel's libcurl has no HTTP/3. For `--http3-only`, or if pip falls back to
+a source build (no wheel yet for your Python version), build against Homebrew's
+curl, which has it. It's keg-only, so prepend it to `PATH` for the build:
 
 ```bash
 brew install curl
-PATH="$(brew --prefix curl)/bin:$PATH" PYCURL_SSL_LIBRARY=openssl pip install pycurl
+PATH="$(brew --prefix curl)/bin:$PATH" PYCURL_SSL_LIBRARY=openssl \
+    pip install --no-binary pycurl pycurl
 ```
 
 ### Ubuntu / Debian
 
 ```bash
+# Prebuilt wheel (Python 3.10+, which Ubuntu 22.04+ and Debian 12+ ship),
+# then pip install pycurl in a venv as in Installation
+sudo apt install -y python3-venv ca-certificates
+
 # Zero-compile path (system Python only)
 sudo apt install -y python3-pycurl ca-certificates
 
@@ -687,7 +701,7 @@ sudo apt install -y python3-venv python3-dev build-essential \
                     libcurl4-openssl-dev libssl-dev ca-certificates
 ```
 
-**Gotcha:** Debian and Ubuntu ship three competing `-dev` packages -
+**Gotcha (source builds):** Debian and Ubuntu ship three competing `-dev` packages -
 `libcurl4-openssl-dev`, `libcurl4-gnutls-dev` and `libcurl4-nss-dev`. The
 runtime `libcurl4` is linked against OpenSSL, so installing the gnutls or nss
 variant produces a build that compiles cleanly and then fails at import with a
@@ -697,6 +711,11 @@ libcurl4-openssl-dev` will offer to remove it - let it.
 ### RHEL / Rocky Linux / AlmaLinux / CentOS Stream
 
 ```bash
+# Prebuilt wheel: needs Python 3.10+, and the default python3 is 3.9 on RHEL 9
+# and 3.6 on RHEL 8, so install a newer one and build the venv from it
+sudo dnf install -y python3.12
+python3.12 -m venv ~/.venvs/check-endpoint
+
 # Zero-compile path, if python3-pycurl is in your enabled repos
 sudo dnf install -y python3-pycurl
 
@@ -704,13 +723,8 @@ sudo dnf install -y python3-pycurl
 sudo dnf install -y python3-devel gcc libcurl-devel openssl-devel
 ```
 
-**RHEL 8 and clones:** the default `python3` is 3.6, below this script's floor.
-Install a supported interpreter alongside it and build the venv from that:
-
-```bash
-sudo dnf install -y python3.12 python3.12-devel
-python3.12 -m venv ~/.venvs/check-endpoint
-```
+**RHEL 8 and clones:** the default `python3` is 3.6, below this script's floor,
+so use the `python3.12` route above (add `python3.12-devel` for a source build).
 
 **CentOS Linux 7:** end-of-life since June 2024. Its libcurl (7.29) predates
 HTTP/2, so `--http2` is refused and `PROTO` will never show `h2`. Its TLS stack also predates TLS 1.3, which makes `TLS_HANDSHAKE`
@@ -746,8 +760,9 @@ sudo dnf install -y python3-devel gcc libcurl-devel openssl-devel
 `sudo dnf install --allowerasing libcurl-devel` resolves the same conflict in
 one step if you'd rather not swap explicitly.
 
-- The default `python3` is 3.9, which satisfies the floor. `python3.11` is
-  available if you want something newer.
+- The default `python3` is 3.9, which satisfies the floor but has no prebuilt
+  wheel, hence the build above. With `python3.11` pip installs the wheel, and
+  the swap and `-devel` packages aren't needed.
 - Both the minimal and full libcurl are built against OpenSSL 3 with nghttp2,
   so `--http2` works either way.
 - **Amazon Linux 2** (the older one) ships Python 3.7 and a much older curl.
@@ -765,6 +780,8 @@ apk add --no-cache python3 python3-dev py3-pip gcc musl-dev \
                    curl-dev openssl-dev ca-certificates
 update-ca-certificates
 ```
+
+PyPI has no musl wheels for pycurl, so pip always compiles it here.
 
 **The CA bundle is the one that bites.** Alpine base images ship without
 `ca-certificates`. Without it libcurl has no trust store, and **every**
