@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`check-endpoint.py` is a single-file Python CLI (about 4,400 lines) that probes a URL with pycurl and prints per-phase timing (DNS, TCP, TLS, pre-transfer, first byte, redirect, body, total) live as each phase completes. Standard library plus `pycurl`, nothing else. There is deliberately no `[build-system]`; users install it by copying the script onto their PATH, so `pyproject.toml` is tooling config only.
+`check-endpoint.py` is a single-file Python CLI (about 4,600 lines) that probes a URL with pycurl and prints per-phase timing (DNS, TCP, TLS, pre-transfer, first byte, redirect, body, total) live as each phase completes. Standard library plus `pycurl`, nothing else. There is deliberately no `[build-system]`; users install it by copying the script onto their PATH, so `pyproject.toml` is tooling config only.
 
 ## Commands
 
 ```bash
-pip install -r requirements.txt pytest ruff   # pycurl needs libcurl headers (brew install curl / apt install libcurl4-openssl-dev)
+pip install -r requirements.txt pytest ruff   # prebuilt pycurl wheel on Python 3.10+; older Pythons and Alpine need libcurl headers (apt install libcurl4-openssl-dev)
 python3 -m pytest                             # full suite
 python3 -m pytest -k test_exit_0_when_all_good   # single test
 ruff check .                                  # lint, includes flake8-bandit "S" rules

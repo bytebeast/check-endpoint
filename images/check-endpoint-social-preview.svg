@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<title>check-endpoint.py: live per-phase HTTP timing probe</title>
+<rect width="1280" height="640" fill="#1e1e2e"/>
+<rect width="8" height="640" fill="#89b4fa"/>
+<text x="90" y="100" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="56" font-weight="400" fill="#b4befe">check-endpoint.py</text>
+<text x="92" y="142" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="24" font-weight="400" fill="#6c7086">live per-phase HTTP timing probe, curl-style</text>
+<line x1="90" y1="172" x2="1190" y2="172" stroke="#313244" stroke-width="2"/>
+<text x="90" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">IP_ADDRESS</text>
+<text x="245" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">DNS</text>
+<text x="320" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">TCP_CONNECT</text>
+<text x="445" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">TLS_HANDSHAKE</text>
+<text x="585" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">1ST_BYTE</text>
+<text x="685" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">BODY_DL</text>
+<text x="775" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">TOTAL_TIME</text>
+<text x="890" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">HTTP_CODE</text>
+<text x="995" y="210" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">PROTO</text>
+<text x="90" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#b4befe">142.250.80.46</text>
+<text x="245" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">3ms</text>
+<text x="320" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">18ms</text>
+<text x="445" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">31ms</text>
+<text x="585" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">44ms</text>
+<text x="685" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">9ms</text>
+<text x="775" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#f9e2af">105ms</text>
+<text x="890" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#a6e3a1">200</text>
+<text x="995" y="250" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">h2</text>
+<text x="90" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#b4befe">104.16.132.229</text>
+<text x="245" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">2ms</text>
+<text x="320" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">n/a</text>
+<text x="445" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">32ms</text>
+<text x="585" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">31ms</text>
+<text x="685" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">&lt;1ms</text>
+<text x="775" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">65ms</text>
+<text x="890" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#a6e3a1">200</text>
+<text x="995" y="286" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">h3</text>
+<text x="90" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#b4befe">93.184.215.14</text>
+<text x="245" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">2ms</text>
+<text x="320" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#f9e2af">112ms</text>
+<text x="445" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#f9e2af">180ms</text>
+<text x="585" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#f9e2af">390ms</text>
+<text x="685" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#94e2d5">44ms</text>
+<text x="775" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#f9e2af">728ms</text>
+<text x="890" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#a6e3a1">200</text>
+<text x="995" y="322" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">h1</text>
+<text x="90" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#b4befe">10.0.1.5</text>
+<text x="245" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">1ms</text>
+<text x="320" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">4ms</text>
+<text x="445" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#89dceb">9ms</text>
+<text x="585" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#f38ba8">&lt;TO&gt;</text>
+<text x="685" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
+<text x="775" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
+<text x="890" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
+<text x="995" y="358" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
+<line x1="90" y1="408" x2="1190" y2="408" stroke="#313244" stroke-width="2"/>
+<text x="90" y="446" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#a6adc8">$ ./check-endpoint.py -c 10 --stats https://example.com</text>
+<line x1="90" y1="474" x2="1190" y2="474" stroke="#313244" stroke-width="2"/>
+<text x="90" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">-c N</text>
+<text x="138.0" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">repeat N times</text>
+<text x="370" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">-H / -d</text>
+<text x="446.8" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">headers, body</text>
+<text x="650" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">-P</text>
+<text x="678.8" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">pin one IP</text>
+<text x="930" y="512" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">--http2 / --http3-only</text>
+<text x="90" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">--stats</text>
+<text x="166.8" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">percentiles</text>
+<text x="370" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">--max-*</text>
+<text x="446.8" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">CI assertions</text>
+<text x="650" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">--tls-info</text>
+<text x="755.6" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">certificate</text>
+<text x="930" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#a6adc8">--prometheus</text>
+<text x="1054.8" y="546" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">exporter</text>
+<line x1="90" y1="582" x2="1190" y2="582" stroke="#313244" stroke-width="2"/>
+<text x="90" y="614" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="16" font-weight="400" fill="#6c7086">Catppuccin Mocha theme  ·  auto-disabled when piped  ·  Python 3.9+  ·  pycurl</text>
+</svg>
