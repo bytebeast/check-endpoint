@@ -15,8 +15,10 @@ Run with `-c 10` or `-c 20` to surface patterns invisible in a single request.
 
 Sections below follow the **left-to-right order of the output columns**, so you
 can read a row of output and jump straight to the section for whichever column
-looks wrong. Every column has a section; the two at the end are cross-column and
-are driven by flags rather than by a single field.
+looks wrong. Every column has a section, and each one says what a failure
+marker means when it lands there. After the columns, [Failure markers](#failure-markers)
+covers every marker in one place, and two cross-column sections cover topics
+driven by flags rather than by a single field.
 
 | Column                           | Section                        |
 | --- | --- |
@@ -70,6 +72,14 @@ are driven by flags rather than by a single field.
   cannot see that; `--server-hints` can
 - **IPv4 vs IPv6 paths differ** - run `-4` and `-6` separately against the same
   host; a large gap points at a misconfigured or unoptimised AAAA path
+- **`(connected: IP)` at the end of a row** - `IP_ADDRESS` comes from a lookup
+  made just before curl connects. A different connected address means curl
+  went somewhere else: another member of a round-robin pool, the other address
+  family, or a proxy
+- **A proxy in the environment** - with `https_proxy` or `http_proxy` set, curl
+  connects to the proxy, so `(connected: IP)` is the proxy and `DNS` and
+  `TCP_CONNECT` describe the trip to it (near zero for a local one). Unset the
+  variable to measure the direct path
 
 ## `[DNS]` - DNS & resolution
 
@@ -84,6 +94,23 @@ are driven by flags rather than by a single field.
   final A/AAAA record costs extra round-trips, showing as consistently elevated
   DNS even on a healthy resolver
 - **`<DNS-FAIL>`** - hostname cannot be resolved at all
+- **`<DNS-FAIL>` with a proxy set** - the same marker is raised when the
+  _proxy's_ hostname won't resolve, so check `https_proxy` before blaming the
+  target
+- **`<TO>` in `DNS`** - the resolver never answered within `-t`: typically
+  UDP/53 blocked, an unreachable nameserver, or an overloaded CoreDNS
+- **DNS on a multiple of 5s** - typically a resolver timeout and retry (5s is
+  glibc's default): the first nameserver in `resolv.conf` is down, or, in
+  Kubernetes, the conntrack race that drops one of the parallel A/AAAA queries
+- **High DNS inside Kubernetes** - `ndots:5` sends every short name through the
+  cluster search domains first, and that time lands here; a trailing dot
+  (`example.com.`) skips them. See
+  [Running in a container](installation.md#running-in-a-container)
+- **Alpine (musl)** - a different resolver, so its DNS timings don't compare
+  with a glibc host's, and large responses can fail as `<DNS-FAIL>` where glibc
+  succeeds. See [Alpine Linux](installation.md#alpine-linux)
+- **`<BAD-URL>`** - also lands here, because nothing was attempted: the URL is
+  malformed, usually a quoting problem in the shell
 
 ## `[TCP_CONNECT]` - TCP & network
 
@@ -97,7 +124,18 @@ are driven by flags rather than by a single field.
   `TCP_CONNECT` is measured every time, not just on run 1. With `--reuse` only
   run 1 connects and later rows read `reused`
 - **Packet loss** - an occasional TCP time several times the median, with the
-  rest steady, suggests a lost SYN being retransmitted
+  rest steady, suggests a lost SYN being retransmitted. The retransmit
+  typically adds about 1s (Linux's initial timeout; 3s on older stacks), so a
+  row that is the median plus a round second is the tell
+- **`<TO>` vs `<CONN-FAIL>`** - `<CONN-FAIL>` means something actively said no:
+  nothing listening on that port, or a firewall that rejects. `<TO>` here means
+  no answer at all: typically a firewall or cloud security group silently
+  dropping packets, a host that is down, or an address that isn't routable from
+  where you are (a private IP from outside its network)
+- **`<CONN-FAIL>` on every row against every endpoint** - suspect the client:
+  `-6` on an IPv4-only network, or SELinux blocking a confined service. See
+  [Failure Markers](output.md#failure-markers) and
+  [Platform Notes](installation.md#platform-notes)
 - **A proxy shortens what you're measuring** - with a proxy in the path this
   column is the time to the _proxy_, not to the origin
 - **`n/a` with `--http3-only`** - QUIC runs over UDP and has no TCP handshake
@@ -136,6 +174,22 @@ are driven by flags rather than by a single field.
   Common Name entirely for hostname matching, so a `CN=host` certificate with no
   `subjectAltName` fails verification even against the correct CA. That one
   genuinely does need `-k`
+- **`<TLS-FAIL>` is not always the certificate** - the marker also covers a
+  handshake that broke before any certificate was checked: the peer resetting
+  the connection (an IPS, SNI filtering, a server refusing the client's TLS
+  versions or ciphers), or `https://` sent to a port that speaks plain HTTP,
+  which OpenSSL typically reports as `wrong version number`. The `TLS FAILURE`
+  block shows libcurl's message either way
+- **`<TLS-FAIL>` on every endpoint, including known-good ones** - suspect the
+  client: no CA bundle (Alpine, FreeBSD, minimal images), RHEL in FIPS mode, or
+  a PyInstaller build looking for the build host's bundle. See
+  [CA bundle locations](installation.md#ca-bundle-locations)
+- **`<TO>` in `TLS_HANDSHAKE`** - TCP connected but the handshake never
+  finished: typically an overloaded TLS terminator or a middlebox stalling the
+  handshake. With `--http3-only`, UDP/443 being blocked
+- **`<QUIC-FAIL>`** - the QUIC handshake failed with `--http3-only`: the server
+  doesn't speak HTTP/3 at that host and port, or the network filters UDP. See
+  [HTTP/2 and HTTP/3](http2-http3.md#--http3-only)
 
 ## `[PRE-TRANSFER]` - Client-side & proxy setup
 
@@ -147,6 +201,11 @@ are driven by flags rather than by a single field.
 - **A useful control** - because it should be ~0ms on a direct connection, a
   non-zero value warns that the measurements themselves may be distorted by
   local load; treat the rest of that row with suspicion
+- **A CPU throttling warning on stderr** - on Linux, when a container's CPU
+  limit descheduled the process mid-request, a warning says how many runs were
+  hit. Those rows include time spent waiting for CPU, not just the network.
+  Remove the CPU limit (keep the request) to fix it. See
+  [Running in a container](installation.md#running-in-a-container)
 
 ## `[UPLOAD]` - Request body upload (only with `-d`)
 
@@ -172,6 +231,9 @@ newer; on older builds the column is left out and upload time stays inside
   on the `100`, so `1ST_BYTE` reads `<1ms` and the server's processing time shows
   up in `BODY_DL` instead. That's a libcurl limitation. Add `-H "Expect:"` to
   skip the handshake and get processing time back in `1ST_BYTE`
+- **`<TO>` or `<SEND-FAIL>` in `UPLOAD`** - the body never finished sending:
+  typically a server or proxy that stopped reading, or closed the connection
+  over a size limit instead of answering `413`, or an uplink too slow for `-t`
 
 ## `[1ST_BYTE]` - Server processing
 
@@ -190,6 +252,18 @@ The most diagnostic column in the table.
   is fast points directly at backend data retrieval time
 - **Turn it into a check** - `--max-ttfb 300ms` fails the run when the backend
   crosses your threshold, the single most useful assertion for CI
+- **`<TO>` in `1ST_BYTE`** - the request reached the server and it never
+  answered within `-t`: a hung or deadlocked backend, a long query, or a proxy
+  still waiting on one. Raise `-t` once to tell slow from stuck
+- **A `504` with `1ST_BYTE` on a round number** - 30s or 60s is typically a
+  proxy or load balancer timeout firing (AWS ALB's idle timeout defaults to
+  60s), so the number is the proxy's setting, not the backend's time
+- **`<NO-DATA>`** - the connection and request went through, but the server
+  closed the connection cleanly without sending a byte. Typically a backend process
+  that crashed or was killed mid-request, or a proxy dropping the request
+- **`<RECV-FAIL>` or `<SEND-FAIL>` here** - the connection was reset before
+  any response: typically a WAF or IPS cutting it, a backend restarting, or a
+  server that accepts the connection and closes it without reading
 
 ## `[REDIRECT]` - Redirect chains
 
@@ -224,6 +298,13 @@ The most diagnostic column in the table.
   connection, whose congestion window has already grown if earlier runs moved
   enough data, so comparing its `BODY_DL` with a cold run's separates
   slow-start from the server
+- **`<TO>` in `BODY_DL`** - the headers arrived but the body didn't finish
+  within `-t`: a large download on a slow link, a server stalling mid-body, or
+  an endless stream (SSE, long-poll) that will always outlast the timeout. Size
+  `-t` to the response you expect
+- **`<RECV-FAIL>` in `BODY_DL`** - the connection was cut mid-body: typically a
+  backend restart, a proxy's response time limit, or a reset. `TOTAL_BYTES`
+  shows how far it got
 
 ## `[TOTAL_TIME]` - End-to-end budget
 
@@ -245,8 +326,19 @@ The most diagnostic column in the table.
 - **Rate limiting under repetition** - 429s appearing partway through a `-c 20`
   run mean you found the rate limit, not an outage; slow the probe down before
   reading anything else into the results
-- **Auth problems** - 401/403, or the `<AUTH-FAIL>` marker, when testing
-  protected endpoints with `-H "Authorization: ..."`
+- **Auth problems** - 401/403 when testing protected endpoints with
+  `-H "Authorization: ..."`. They show up here as the status code; a 401 or 403
+  never becomes a failure marker
+- **502, 503 and 504 mean different things** - typically `502` is the proxy
+  getting a bad or closed reply from the backend (a crash, the wrong port, a
+  protocol mismatch), `503` is no healthy backend or deliberate load shedding,
+  and `504` is the proxy giving up waiting, so compare `1ST_BYTE` with its
+  timeout
+- **403 or 406 that a browser doesn't get** - a WAF or CDN rejecting generic
+  clients. Try `-a curl-browser`, then a browser alias. If a browser alias is
+  still blocked, the bot protection is fingerprinting TLS or HTTP/2, which still
+  sees libcurl whatever `-a` says. See
+  [User-Agent aliases](requests.md#user-agent-aliases--a)
 - **A 3xx here means redirects were followed** - the code shown is the _final_
   response; check the `REDIRECT` column for what happened on the way
 - **Assert on it** - `--assert-status 200` fails the run on anything else
@@ -324,6 +416,43 @@ Inter-Token Latency (ITL), and where they mislead is covered in
 
 ---
 
+## Failure markers
+
+A marker replaces the value in the column of the first phase that didn't
+complete, so **where** it lands says as much as **which** marker it is. A
+failure after `1ST_BYTE` lands in `BODY_DL`, and too many redirects in
+`REDIRECT`. Any run that ends in a marker, with no assertion set, makes the
+process exit `3`. The columns above cover each marker where it lands; this is
+the same information by marker. "Typically" means the usual cause, not the only
+one.
+
+| Marker        | Usually lands in                            | Typically means                                                                                                                                     |
+| ------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<DNS-FAIL>`  | `DNS`                                       | The hostname, or the proxy's hostname, doesn't resolve                                                                                              |
+| `<BAD-URL>`   | `DNS`                                       | The URL is malformed; nothing was attempted                                                                                                         |
+| `<CONN-FAIL>` | `TCP_CONNECT`                               | Actively refused: nothing listening, or a firewall that rejects. On every endpoint, suspect `-6` or SELinux on the client                           |
+| `<TLS-FAIL>`  | `TLS_HANDSHAKE`                             | A certificate fault (expired, wrong name, untrusted CA) or a handshake the peer broke off. The `TLS FAILURE` block says which                        |
+| `<QUIC-FAIL>` | `TLS_HANDSHAKE`                             | `--http3-only` and the server doesn't speak HTTP/3 there, or UDP is filtered                                                                       |
+| `<TO>`        | wherever it was stuck                       | Nothing came back within `-t`. The column is the diagnosis: see `DNS`, `TCP_CONNECT`, `TLS_HANDSHAKE`, `UPLOAD`, `1ST_BYTE` and `BODY_DL` above       |
+| `<SEND-FAIL>` | `UPLOAD` with `-d`, otherwise `1ST_BYTE`    | The connection broke while the request was going out: the server or a proxy closed it                                                                |
+| `<NO-DATA>`   | `1ST_BYTE`                                  | Connected and sent, then the server closed the connection cleanly without a byte: a backend crash, or a proxy dropping the request                 |
+| `<RECV-FAIL>` | `1ST_BYTE` or `BODY_DL`                     | The connection was reset while reading: before the response (a WAF, a restart, a server that accepts and closes at once) or mid-body (`TOTAL_BYTES` shows how far it got) |
+| `<RDR-FAIL>`  | `REDIRECT`                                  | A redirect loop, or a chain longer than libcurl will follow                                                                                         |
+| `<AUTH-FAIL>` | -                                           | Not expected over HTTP(S). libcurl raises it for FTP-style logins and Kerberos/Negotiate auth, which this tool doesn't use. A 401/403 is an `HTTP_CODE` |
+| `<DENIED>`    | -                                           | Not expected over HTTP(S), for the same reason. A 403 is an `HTTP_CODE`                                                                             |
+| `<ERR>`       | wherever it was stuck                       | Any other libcurl error. `--capture-on error` records its `curl-errno`; look it up in [libcurl's error list](https://curl.se/libcurl/c/libcurl-errors.html) |
+
+**The same marker on every row against every endpoint** usually means the
+problem is on the client, not the network: a missing CA bundle or FIPS mode
+(`<TLS-FAIL>`), `-6` on an IPv4-only host (`<CONN-FAIL>`), UDP/443 blocked
+(`<TO>` or `<QUIC-FAIL>` with `--http3-only`). See
+[Rule out the client first](output.md#failure-markers).
+
+To read what came back on a failed run instead of re-running it, add
+[`--capture-on failed`](capture.md).
+
+---
+
 ## Beyond the columns
 
 These two aren't tied to a single column. They're driven by flags, and read from
@@ -361,7 +490,7 @@ run, typically a trace or request id).
 ### `-H` / `-d` / `-X` - Authentication & specific endpoints
 
 - **Authenticated APIs** - use `-H "Authorization: Bearer token"` to test
-  protected endpoints; `<AUTH-FAIL>` or 401/403 reveals auth configuration
+  protected endpoints; a 401/403 in `HTTP_CODE` reveals auth configuration
   problems
 - **POST/PUT/PATCH endpoints** - use
   `-d @payload.json -H "Content-Type: application/json" -X PUT` to test write
@@ -372,7 +501,8 @@ run, typically a trace or request id).
   (`-H "X-Feature: beta"`) to test conditional server logic
 - **Content negotiation** - the probe sends `Accept: */*` unless you override
   it; `-H "Accept: application/json"` reveals endpoints that serve HTML to
-  generic clients and JSON to specific ones
+  generic clients and JSON to specific ones. `-H "Accept:"` sends no `Accept`
+  header at all
 - **406 Not Acceptable** - compare `-a curl` with `-a curl-browser`; a 200 on
   the second means the server wants an HTML `Accept` header, not a browser
 

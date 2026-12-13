@@ -183,7 +183,9 @@ it can point at.
 | `PROTO` | [HTTP version](docs/what-can-it-find.md#proto---http-version) |
 | `CHUNKS` / `AVG_GAP` / `MAX_GAP` | [Streaming responses (`-S`), and gap percentiles / ITL with `--stats`](docs/what-can-it-find.md#chunks-avg_gap-max_gap---streaming-responses-sse--chunked-transfer) |
 
-Two more sections cover flags rather than columns:
+What each failure marker typically means, by the column it lands in, is under
+[Failure markers](docs/what-can-it-find.md#failure-markers). Two more sections
+cover flags rather than columns:
 [`--server-hints` / `--capture-header`](docs/what-can-it-find.md#--server-hints----capture-header---cdn-edge--backend-provenance)
 and [`-H` / `-d` / `-X`](docs/what-can-it-find.md#-h---d---x---authentication--specific-endpoints).
 What each column measures, and every failure marker, is in
