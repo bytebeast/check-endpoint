@@ -1,0 +1,26 @@
+/* Catppuccin Mocha for the Zensical docs pages, matching site/index.html.
+   Lives in site/ with the other web styling; scripts/build_site.py copies it
+   into the docs staging dir, where zensical.toml's extra_css picks it up. */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #11111b;
+  --md-default-fg-color: #cdd6f4;
+  --md-default-fg-color--light: #a6adc8;
+  --md-default-fg-color--lighter: #6c7086;
+  --md-default-fg-color--lightest: #313244;
+  --md-primary-fg-color: #89b4fa;
+  --md-primary-fg-color--light: #b4befe;
+  --md-primary-fg-color--dark: #89b4fa;
+  --md-accent-fg-color: #b4befe;
+  --md-typeset-a-color: #89b4fa;
+  --md-code-bg-color: #181825;
+  --md-code-fg-color: #cdd6f4;
+  --md-code-hl-comment-color: #6c7086;
+  --md-footer-bg-color: #181825;
+  --md-footer-bg-color--dark: #11111b;
+  --md-text-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI";
+  --md-code-font: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas;
+}
+
+[data-md-color-scheme="slate"] .md-nav__item--section > .md-nav__link {
+  color: #cba6f7;
+}

@@ -1,6 +1,9 @@
 # .github/workflows/pages.yml
 #
-# Publishes site/ to https://bytebeast.github.io/check-endpoint/
+# Publishes https://bytebeast.github.io/check-endpoint/: the landing page in
+# site/ at the root, plus docs/ and README.md built by Zensical under /docs/
+# (scripts/build_site.py). Pull requests run the build but never deploy, so a
+# broken docs build shows up before it can block a landing page deploy.
 #
 # ONE-TIME SETUP: Settings > Pages > Build and deployment > Source must be set
 # to "GitHub Actions", otherwise deploy-pages fails with a 404.
@@ -12,19 +15,37 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/**"
+      - "images/**"
+      - "README.md"
+      - "zensical.toml"
+      - "requirements-docs.txt"
+      - "scripts/build_site.py"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "images/**"
+      - "README.md"
+      - "zensical.toml"
+      - "requirements-docs.txt"
+      - "scripts/build_site.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions: {}
 
+# Pushes share one group so deploys land in push order. PRs get their own
+# group per branch so they never queue behind a deploy.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   # Never cancel a deployment partway; let the newer one queue behind it.
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Upload site
+    name: Build site
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -33,12 +54,24 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/upload-pages-artifact@v4
+      # Zensical needs Python 3.11+. No pip cache: this workflow publishes,
+      # and the install only takes seconds.
+      - uses: actions/setup-python@v5
         with:
-          path: site
+          python-version: "3.12"
+
+      - run: pip install -r requirements-docs.txt
+
+      - run: python3 scripts/build_site.py
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _build/site
 
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

@@ -1,0 +1,69 @@
+# Docs section of the GitHub Pages site, served at /check-endpoint/docs/.
+# Build with `python3 scripts/build_site.py`, not `zensical build` directly:
+# the script stages docs/ and README.md into _build/src (docs_dir below) and
+# rewrites the links that point outside docs/.
+
+[project]
+site_name = "check-endpoint"
+site_description = "A live, per-phase HTTP timing probe."
+site_url = "https://bytebeast.github.io/check-endpoint/docs/"
+repo_url = "https://github.com/bytebeast/check-endpoint"
+repo_name = "bytebeast/check-endpoint"
+docs_dir = "_build/src"
+# Explicit on purpose: Zensical's default output dir is site/, which is the
+# landing page's source folder.
+site_dir = "_build/site/docs"
+extra_css = ["docs.css"]
+
+# Every docs/*.md page must be listed here; the build fails otherwise.
+nav = [
+  { "← check-endpoint home" = "https://bytebeast.github.io/check-endpoint/" },
+  { "Overview" = "index.md" },
+  { "Getting started" = [
+    { "Installation" = "installation.md" },
+    { "Command Line Options" = "options.md" },
+    { "Output" = "output.md" },
+  ] },
+  { "Using it" = [
+    { "Shaping the request" = "requests.md" },
+    { "Cookies" = "cookies.md" },
+    { "Headers" = "headers.md" },
+    { "TLS" = "tls.md" },
+    { "HTTP/2 and HTTP/3" = "http2-http3.md" },
+    { "Streaming" = "streaming.md" },
+    { "Assertions" = "assertions.md" },
+    { "Stats and reuse" = "stats-and-reuse.md" },
+    { "Capture" = "capture.md" },
+  ] },
+  { "Running it" = [
+    { "Prometheus exporter" = "prometheus.md" },
+  ] },
+  { "Reference" = [
+    { "What can it find" = "what-can-it-find.md" },
+    { "Mapping to curl -w" = "curl-mapping.md" },
+  ] },
+]
+
+[project.theme]
+features = [
+  "navigation.sections",
+  "navigation.top",
+  "toc.follow",
+  "content.code.copy",
+]
+# The landing page loads no web fonts; the docs use the same system stacks
+# (set in docs.css).
+font = false
+
+[project.theme.palette]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+
+# The README and docs link GitHub-style heading slugs such as
+# #redirect---redirect-chains. Python-Markdown's default slugify collapses the
+# repeated hyphens and breaks those links; pymdownx's keeps them.
+[project.markdown_extensions]
+toc.permalink = true
+toc.slugify.object = "pymdownx.slugs.slugify"
+toc.slugify.kwds.case = "lower"

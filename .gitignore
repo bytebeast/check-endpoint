@@ -16,3 +16,6 @@ check-endpoint.spec
 .coverage
 .coverage.*
 htmlcov/
+
+# Docs site build output (scripts/build_site.py)
+_build/
