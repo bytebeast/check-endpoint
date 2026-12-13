@@ -30,3 +30,22 @@ through the checks below.
   CI fails if they differ.
 - **No hand-edited versions or CHANGELOG.** The release workflow writes those.
 - **Python 3.9 compatible.** No new dependencies beyond `pycurl`.
+
+## Test coverage
+
+CI runs the suite under [coverage.py](https://coverage.readthedocs.io/) and
+fails below the `fail_under` threshold in `pyproject.toml`. To check locally:
+
+```bash
+pip install coverage
+python3 -m coverage run -m pytest
+python3 -m coverage combine -q
+python3 -m coverage report -m      # per-line misses in the terminal
+python3 -m coverage html           # browsable report at htmlcov/index.html
+```
+
+Most tests run the script as a subprocess, and each one writes its own
+`.coverage.*` data file. Skip `combine` and the report only counts the
+in-process tests. `.coverage*` and `htmlcov/` are gitignored. Both report
+commands exit non-zero below the threshold, which is CI's signal, not a broken
+report.
