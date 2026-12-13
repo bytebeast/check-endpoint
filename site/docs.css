@@ -17,8 +17,8 @@
   --md-code-hl-comment-color: #6c7086;
   --md-footer-bg-color: #181825;
   --md-footer-bg-color--dark: #11111b;
-  --md-text-font: "Inter";
-  --md-code-font: "JetBrains Mono";
+  --md-text-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI";
+  --md-code-font: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas;
 }
 
 [data-md-color-scheme="slate"] .md-nav__item--section > .md-nav__link {

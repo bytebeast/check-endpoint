@@ -31,7 +31,6 @@ MD_LINK = re.compile(r"\]\(([^)\s]+)\)")
 HTML_ATTR = re.compile(r'\b(src|href)="([^"]+)"')
 # A URL scheme (https:, mailto:) or a same-page #fragment.
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|#)", re.IGNORECASE)
-HREF_WITH_FRAGMENT = re.compile(r'href="([^"#]*)#([^"]+)"')
 HTML_ID = re.compile(r'\bid="([^"]+)"')
 
 
@@ -76,10 +75,11 @@ def missing_from_nav(pages: list[str], config_text: str) -> list[str]:
     return sorted(page for page in pages if f'"{page}"' not in config_text)
 
 
-def missing_anchors(site_dir: Path) -> list[str]:
-    """Internal #fragment links in the built HTML whose target page or id
-    does not exist. The README and docs link GitHub-style heading slugs, so
-    this is what catches a slugify setting that disagrees with GitHub."""
+def broken_links(site_dir: Path) -> list[str]:
+    """Internal href/src targets in the built HTML that do not exist, and
+    #fragments with no matching id. Zensical --strict checks markdown links
+    but not nav entries or raw-HTML images, and the README and docs link
+    GitHub-style heading slugs, which this catches if slugify disagrees."""
     root = site_dir.resolve()
     ids = {}
 
@@ -90,8 +90,10 @@ def missing_anchors(site_dir: Path) -> list[str]:
 
     broken = []
     for page in sorted(root.rglob("*.html")):
-        for m in HREF_WITH_FRAGMENT.finditer(page.read_text(encoding="utf-8")):
-            path, fragment = m[1], m[2]
+        for m in HTML_ATTR.finditer(page.read_text(encoding="utf-8")):
+            ref = m[2]
+            path, _, fragment = ref.partition("#")
+            path = path.partition("?")[0]
             if EXTERNAL.match(path):
                 continue
             target = (page.parent / path).resolve() if path else page
@@ -99,9 +101,9 @@ def missing_anchors(site_dir: Path) -> list[str]:
                 target = target / "index.html"
             if root not in target.parents:
                 continue
-            if not target.is_file() or fragment not in ids_in(target):
-                rel = page.relative_to(root).as_posix()
-                broken.append(f"{rel}: {path}#{fragment}")
+            checks_id = fragment and target.suffix == ".html"
+            if not target.is_file() or (checks_id and fragment not in ids_in(target)):
+                broken.append(f"{page.relative_to(root).as_posix()}: {ref}")
     return sorted(broken)
 
 
@@ -133,9 +135,9 @@ def main() -> int:
     )
     shutil.copytree(REPO / "site", OUT, dirs_exist_ok=True)
 
-    broken = missing_anchors(OUT / "docs")
+    broken = broken_links(OUT / "docs")
     if broken:
-        log.error("Broken #anchor links:\n  %s", "\n  ".join(broken))
+        log.error("Broken links:\n  %s", "\n  ".join(broken))
         return 1
     log.info("Site ready in %s", OUT)
     return 0

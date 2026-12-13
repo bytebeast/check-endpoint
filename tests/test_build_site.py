@@ -86,7 +86,7 @@ def test_missing_from_nav_is_empty_when_all_listed():
     assert bs.missing_from_nav(["output.md", "tls.md"], config) == []
 
 
-def test_missing_anchors_reports_only_broken_fragments(tmp_path):
+def test_broken_links_reports_broken_fragments(tmp_path):
     (tmp_path / "tls").mkdir()
     (tmp_path / "tls" / "index.html").write_text(
         '<h2 id="diag">d</h2><a href="#diag">ok</a><a href="#nope">bad</a>'
@@ -98,8 +98,26 @@ def test_missing_anchors_reports_only_broken_fragments(tmp_path):
         '<h2 id="columns">c</h2><a href="https://example.com/#x">external</a>'
         '<a href="../tls/index.html#diag">ok</a>'
     )
-    assert bs.missing_anchors(tmp_path) == [
+    assert bs.broken_links(tmp_path) == [
         "tls/index.html: #nope",
         "tls/index.html: ../missing/#x",
         "tls/index.html: ../output/#gone",
+    ]
+
+
+def test_broken_links_reports_missing_pages_and_images(tmp_path):
+    # Zensical --strict misses both: a nav entry for a deleted page renders
+    # as a plain href, and raw-HTML <img> sources are not checked.
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "ok.png").write_bytes(b"")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "main.css").write_text("")
+    (tmp_path / "index.html").write_text(
+        '<link href="assets/main.css?v=1"><a href="./gone.md">dead nav</a>'
+        '<img src="images/ok.png"><img src="images/missing.png">'
+        '<a href="./">self</a><a href="mailto:a@example.com">mail</a>'
+    )
+    assert bs.broken_links(tmp_path) == [
+        "index.html: ./gone.md",
+        "index.html: images/missing.png",
     ]

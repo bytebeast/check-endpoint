@@ -36,6 +36,13 @@ on:
 
 permissions: {}
 
+# Pushes share one group so deploys land in push order. PRs get their own
+# group per branch so they never queue behind a deploy.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  # Never cancel a deployment partway; let the newer one queue behind it.
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build site
@@ -70,10 +77,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    concurrency:
-      group: pages
-      # Never cancel a deployment partway; let the newer one queue behind it.
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
