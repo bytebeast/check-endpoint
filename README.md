@@ -284,6 +284,7 @@ Colors are auto-disabled when output is piped to a file or another command.
 | Row number            | Dim                                                          |
 | `CHUNKS`              | Primary text (row color)                                     |
 | `AVG_GAP` / `MAX_GAP` | Same magnitude-based timing colors as other duration columns |
+| `note:` lines         | Blue label, subtext body, dim detail, flags in teal          |
 
 ---
 
