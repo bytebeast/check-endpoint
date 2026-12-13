@@ -143,7 +143,7 @@ check-endpoint --tls-info https://external-api.example.com
 
 ```bash
 kubectl run check-endpoint --rm -it -q --restart=Never \
-    --image=ghcr.io/bytebeast/check-endpoint:3 \
+    --image=ghcr.io/bytebeast/check-endpoint:4 \
     --command -- sh -c 'sleep 2; exec check-endpoint "$@"' \
     -- -c 10 --stats https://example.com
 ```
@@ -165,7 +165,7 @@ Timing varies by where you land. To probe from a particular node:
 
 ```bash
 kubectl run check-endpoint --rm -it -q --restart=Never \
-    --image=ghcr.io/bytebeast/check-endpoint:3 \
+    --image=ghcr.io/bytebeast/check-endpoint:4 \
     --overrides='{"spec":{"nodeName":"ip-10-0-1-23.ec2.internal"}}' \
     --command -- sh -c 'sleep 2; exec check-endpoint "$@"' \
     -- -c 20 --stats https://example.com

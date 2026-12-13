@@ -44,8 +44,17 @@ watch it continuously.
 
 ## Quick install
 
-On macOS or Linux with Python 3.10+, pip installs a prebuilt pycurl wheel and
-there's nothing to compile:
+With Homebrew on macOS or Linux:
+
+```bash
+brew install bytebeast/check-endpoint/check-endpoint
+check-endpoint https://example.com
+```
+
+The formula builds pycurl against Homebrew's curl, so `--http3-only` works too.
+
+Or from a clone, on macOS or Linux with Python 3.10+, pip installs a prebuilt
+pycurl wheel and there's nothing to compile:
 
 ```bash
 git clone https://github.com/bytebeast/check-endpoint.git
@@ -60,7 +69,7 @@ chmod +x check-endpoint
 Or skip the install entirely and run the container image:
 
 ```bash
-docker run --rm -it ghcr.io/bytebeast/check-endpoint:3 https://example.com
+docker run --rm -it ghcr.io/bytebeast/check-endpoint:4 https://example.com
 ```
 
 For older Pythons, RHEL, Amazon Linux, Alpine, FreeBSD, an HTTP/3 build,

@@ -59,8 +59,14 @@ Everywhere else pip compiles it, so install your platform's build dependencies
 from [Platform Notes](#platform-notes) first. `PYCURL_SSL_LIBRARY=openssl` below
 pins the TLS backend for a source build and is ignored for a wheel.
 
+> **Homebrew, on macOS or Linux.** `brew install
+> bytebeast/check-endpoint/check-endpoint` puts `check-endpoint` on `PATH`, with
+> pycurl built against Homebrew's curl, so `--http3-only` works too. The
+> formula lives in
+> [bytebeast/homebrew-check-endpoint](https://github.com/bytebeast/homebrew-check-endpoint).
+
 > **Or skip the build entirely.** `docker run --rm -it
-> ghcr.io/bytebeast/check-endpoint:3 https://example.com` needs nothing installed
+> ghcr.io/bytebeast/check-endpoint:4 https://example.com` needs nothing installed
 > beyond Docker. See [Running in a container](#running-in-a-container).
 
 ```bash
@@ -134,9 +140,11 @@ there's nothing to compile and Homebrew's curl isn't needed. That also means
 `python3 -c 'import pycurl; print(pycurl.version)'` instead, including for
 `nghttp2` before using `--http2`.
 
-The wheel's libcurl has no HTTP/3. For `--http3-only`, or if pip falls back to
-a source build (no wheel yet for your Python version), build against Homebrew's
-curl, which has it. It's keg-only, so prepend it to `PATH` for the build:
+The wheel's libcurl has no HTTP/3. The Homebrew formula
+(`brew install bytebeast/check-endpoint/check-endpoint`) already builds against
+Homebrew's curl, which has it. To do the same by hand for `--http3-only`, or if
+pip falls back to a source build (no wheel yet for your Python version), note
+that Homebrew's curl is keg-only, so prepend it to `PATH` for the build:
 
 ```bash
 brew install curl
@@ -314,12 +322,12 @@ cluster rather than from your laptop, there's a prebuilt CLI image:
 
 ```bash
 # From anywhere
-docker run --rm -it ghcr.io/bytebeast/check-endpoint:3 -c 10 --stats https://example.com
+docker run --rm -it ghcr.io/bytebeast/check-endpoint:4 -c 10 --stats https://example.com
 
 # One-shot from inside a Kubernetes cluster. The sleep lets kubectl attach
 # before output starts, otherwise a row gets clipped.
 kubectl run check-endpoint --rm -it -q --restart=Never \
-    --image=ghcr.io/bytebeast/check-endpoint:3 \
+    --image=ghcr.io/bytebeast/check-endpoint:4 \
     --command -- sh -c 'sleep 2; exec check-endpoint "$@"' \
     -- -c 10 --stats https://my-svc.my-ns.svc.cluster.local/health
 ```
@@ -327,7 +335,8 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
 The image is the same script with PyPI's prebuilt pycurl wheel, which bundles
 its own libcurl and OpenSSL, so every platform caveat above is handled for you.
 The one thing it can't do is HTTP/3: that bundled libcurl is built without it,
-so `--http3-only` needs a local install against a libcurl that has it.
+so `--http3-only` needs a local install against a libcurl that has it, such as
+the Homebrew formula.
 
 Probing from inside a cluster measures a genuinely different path, which is the
 point, but two Kubernetes defaults will distort the numbers if you don't know

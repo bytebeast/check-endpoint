@@ -264,11 +264,11 @@ pip install pycurl
 ./check-endpoint -c 10 --stats https://example.com</pre></div>
       <div class="run"><h3>docker<button type="button">copy</button></h3><pre><span class="c"># nothing to install beyond Docker</span>
 docker run --rm -it \
-  ghcr.io/bytebeast/check-endpoint:3 \
+  ghcr.io/bytebeast/check-endpoint:4 \
   -c 10 --stats https://example.com</pre></div>
       <div class="run"><h3>kubernetes<button type="button">copy</button></h3><pre><span class="c"># probe from inside the cluster</span>
 kubectl run check-endpoint --rm -it -q --restart=Never \
-  --image=ghcr.io/bytebeast/check-endpoint:3 \
+  --image=ghcr.io/bytebeast/check-endpoint:4 \
   --command -- sh -c 'sleep 2; exec check-endpoint "$@"' \
   -- --tls-info https://my-svc.my-ns.svc.cluster.local/health</pre></div>
     </div>
