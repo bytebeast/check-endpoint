@@ -2027,7 +2027,7 @@ def print_stream_summary(results):
 # ── TLS / header blocks ───────────────────────────────────────────────────────
 
 
-def print_tls_info(cert):
+def print_tls_info(cert, tls_params_captured=False):
     end = RESET if USE_COLOR else ""
     sys.stdout.write("\n" + _col(C_HEADER) + "TLS CERTIFICATE" + end + "\n")
     if not cert:
@@ -2068,7 +2068,12 @@ def print_tls_info(cert):
         body = (col + tail + RESET) if USE_COLOR else tail
         sys.stdout.write(f"{key} {body}\n")
     line("san:", cert.get("san"))
-    line("tls:", cert.get("negotiated"))
+    negotiated = cert.get("negotiated")
+    if not negotiated and tls_params_captured:
+        # Schannel, the backend of PyPI's Windows wheel, never logs the
+        # "SSL connection using" line this is parsed from.
+        negotiated = "(not reported by this libcurl's TLS backend)"
+    line("tls:", negotiated)
     sys.stdout.flush()
 
 
@@ -3346,7 +3351,7 @@ FIELDS REPORTED (in column order)
                  h2 (HTTP/2), or h3 (HTTP/3)
 
   Every column except TOTAL_TIME is a per-phase delta.
-  DNS + TCP + TLS + PRE-TRANSFER + 1ST_BYTE + REDIRECT + BODY_DL ≈ TOTAL_TIME
+  DNS + TCP + TLS + PRE-TRANSFER + 1ST_BYTE + REDIRECT + BODY_DL ~= TOTAL_TIME
 
   With -d/--data, an UPLOAD column goes in before 1ST_BYTE (libcurl 8.10+):
   UPLOAD         time to hand the whole request body to the kernel. 1ST_BYTE
@@ -3392,7 +3397,7 @@ COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
   <1ms           dim (sub-millisecond, not worth highlighting)
   1-9ms          sky blue (fast)
   10-99ms        teal (moderate)
-  ≥100ms         yellow/peach (getting slow)
+  >=100ms        yellow/peach (getting slow)
   seconds        bold peach (slow)
   minutes        bold red (very slow)
   REDIRECT       peach (stands out as an unexpected addition to total time)
@@ -3402,7 +3407,7 @@ COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
   3xx codes      mauve
   4xx codes      maroon
   5xx codes      bold red
-  Bytes          green → yellow → peach → red (B → KB → MB → GB)
+  Bytes          green -> yellow -> peach -> red (B -> KB -> MB -> GB)
   IP address     lavender
   Row number     dim overlay
 
@@ -3996,6 +4001,8 @@ ANALYSIS, CHECKS, AND EXPORT
     It covers QUIC too, so it works with --http3-only. A group such as
     X25519MLKEM768 means a post-quantum hybrid key exchange. The exact
     layout comes from libcurl and the TLS library it was built with.
+    Schannel, which PyPI's Windows wheel uses, reports none of it, so the
+    line says so there.
 
     Not needed to diagnose a failure: when a run ends in <TLS-FAIL> this
     block is printed automatically, along with libcurl's own description
@@ -5003,7 +5010,7 @@ NOTE ON -p/-P (IP pinning)
         if args.stream:
             print_stream_summary(results)
     if args.tls_info:
-        print_tls_info(cert)
+        print_tls_info(cert, tls_params_captured=True)
     # Unconditional: a handshake failure is exactly the case where the user
     # did not know to ask for --tls-info in advance.
     print_tls_diagnosis(results, cert, cert_already_shown=args.tls_info)

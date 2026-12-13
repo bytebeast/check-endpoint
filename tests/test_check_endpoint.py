@@ -386,7 +386,23 @@ def test_success_row(servers):
 def test_tls_info_shows_negotiated_parameters(servers):
     r = run_cli("-k", "--tls-info", servers["tls_bad_cert"], env={"NO_COLOR": "1"})
     tls = next((ln for ln in r.stdout.splitlines() if ln.startswith("  tls:")), "")
-    assert "TLSv1." in tls, r.stdout
+    # PyPI's Windows wheel runs Schannel, which does not log the parameters.
+    expected = "not reported" if sys.platform == "win32" else "TLSv1."
+    assert expected in tls, r.stdout
+
+
+@pytest.mark.parametrize(
+    "negotiated,captured,expected",
+    [
+        ("TLSv1.3 / X", True, "  tls:      TLSv1.3 / X"),
+        (None, True, "  tls:      (not reported by this libcurl's TLS backend)"),
+        (None, False, None),  # handshake-failure diagnosis: nothing captured
+    ],
+)
+def test_tls_info_tls_line(negotiated, captured, expected, capsys):
+    ce.print_tls_info({"subject": "CN=x", "negotiated": negotiated}, captured)
+    tls = [ln for ln in capsys.readouterr().out.splitlines() if "tls:" in ln]
+    assert tls == ([expected] if expected else [])
 
 
 # ------------------------------------------------------------- alt-svc hint
@@ -598,6 +614,18 @@ def test_http3_only_bad_arguments(args, stderr):
     r = run_cli(*args)
     assert r.returncode == 2
     assert stderr in r.stderr
+
+
+def test_help_survives_a_non_utf8_pipe():
+    # Windows pipes default to the ANSI code page, cp1252 on Western
+    # locales, so a character outside it crashes `--help > file` there.
+    r = subprocess.run(
+        [sys.executable, str(SCRIPT), "--help"],
+        capture_output=True,
+        timeout=60,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+    )
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
 
 
 def test_http3_only_refused_without_libcurl_support():
