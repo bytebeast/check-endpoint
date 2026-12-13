@@ -3279,9 +3279,15 @@ FAILURE MARKERS
   <RECV-FAIL>   failed receiving the response mid-transfer
   <RDR-FAIL>    too many redirects (redirects are followed by default)
   <BAD-URL>     the URL is malformed
-  <AUTH-FAIL>   login/authentication was denied
-  <DENIED>      remote access was denied
+  <AUTH-FAIL>   login/authentication was denied (FTP-style logins and
+                Kerberos/Negotiate; a 401/403 shows in HTTP_CODE instead)
+  <DENIED>      remote access was denied (not expected over HTTP(S); a 403
+                shows in HTTP_CODE instead)
   <ERR>         any other libcurl error not covered above
+
+  A marker lands in the column of the phase that failed, so the column is
+  half the diagnosis: <TO> in TCP_CONNECT (packets silently dropped) is a
+  different problem from <TO> in 1ST_BYTE (the backend never answered).
 
 CPU THROTTLING
   On Linux, each run reads nr_throttled from the cgroup's cpu.stat before
@@ -3560,8 +3566,9 @@ WHAT IT CAN FIND
     - Rate limiting under repetition: 429s appearing partway through a
       -c 20 run mean you found the rate limit, not an outage; slow the
       probe down before reading anything else into the results
-    - Auth problems: 401/403, or the <AUTH-FAIL> marker, when testing
-      protected endpoints with -H "Authorization: ..."
+    - Auth problems: 401/403 when testing protected endpoints with
+      -H "Authorization: ...". They show as the status code; a 401 or 403
+      never becomes a failure marker
     - A 3xx here means redirects were followed: the code shown is the
       final response; check REDIRECT for what happened on the way
     - Assert on it: --assert-status 200 fails the run on anything else
@@ -3696,7 +3703,7 @@ WHAT IT CAN FIND
 
   -H / -d / -X - Authentication & specific endpoints
     - Authenticated APIs: use -H "Authorization: Bearer token" to test
-      protected endpoints; <AUTH-FAIL> or 401/403 reveals auth
+      protected endpoints; a 401/403 in HTTP_CODE reveals auth
       configuration problems
     - POST/PUT/PATCH endpoints: use -d @payload.json
       -H "Content-Type: application/json" -X PUT to test write endpoints
