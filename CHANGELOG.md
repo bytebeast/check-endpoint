@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.0.0 (2026-12-13)
+
+### Refactoring
+
+- drop the .py extension from the script
+
+### Breaking Changes
+
+- drop the .py extension from the script
+
 ## v3.9.0 (2026-12-13)
 
 ### Features
