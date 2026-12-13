@@ -147,8 +147,8 @@ For more on assertions, body checks and exit codes, see
   [Cookies](docs/cookies.md)
 - **Per-request provenance** - `--show-headers`, `--server-hints`,
   `--capture-header`, `--full-cdn`. [Headers](docs/headers.md)
-- **Output capture** - `--capture-on` writes full responses to disk without
-  moving the timings. [Capture](docs/capture.md)
+- **Output capture** - `--capture-on` writes full responses to disk, as text or
+  JSON, without moving the timings. [Capture](docs/capture.md)
 - **Prometheus exporter** - `--prometheus` re-probes on every scrape.
   [Prometheus](docs/prometheus.md)
 - **Runs as a container** - probe from inside a cluster, CI job or bastion, with

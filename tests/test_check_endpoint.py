@@ -4,8 +4,10 @@ Needs pycurl (and openssl on PATH for the TLS test). Every network test talks
 to a throwaway server on 127.0.0.1, so nothing leaves the machine.
 """
 
+import base64
 import importlib.util
 import io
+import json
 import os
 import re
 import socket
@@ -946,6 +948,92 @@ def test_capture_no_body_never_writes_the_body(tmp_path):
     out = (Path(w.dir) / "1.out").read_bytes()
     assert b"SECRET-BODY" not in out
     assert b"[response-body] (not captured)" in out
+
+
+def _json_capture(tmp_path, res, **kw):
+    from datetime import datetime
+
+    w = ce.CaptureWriter(
+        "all",
+        str(tmp_path),
+        "http://x/",
+        ["x"],
+        datetime.now().astimezone(),
+        fmt="json",
+        **kw,
+    )
+    w.open()
+    w.write_run({"run": 1, "failed": False, "phases": {}, "headers": {}, **res})
+    assert not list(Path(w.dir).glob("*.out"))
+    return json.loads((Path(w.dir) / "1.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "res,kw,expected",
+    [
+        ({"body": b'{"ok":true}', "bytes": 11}, {}, {"body": '{"ok":true}'}),
+        (
+            {"body": b"\x89PNG\xff\x00", "bytes": 6},
+            {},
+            {"body_base64": base64.b64encode(b"\x89PNG\xff\x00").decode()},
+        ),
+        (
+            {"body": b"abcdef", "bytes": 6},
+            {"body_limit": 4},
+            {"body": "abcd", "body_truncated": True},
+        ),
+        ({"body": b"SECRET", "bytes": 6}, {"want_body": False}, {"body": None}),
+        ({"body": b"", "bytes": 0}, {}, {"body": ""}),
+    ],
+)
+def test_capture_json_body(tmp_path, res, kw, expected):
+    data = _json_capture(tmp_path, res, **kw)
+    assert {k: data[k] for k in expected} == expected
+    assert ("body" in data) != ("body_base64" in data)
+    assert data["body_truncated"] is expected.get("body_truncated", False)
+
+
+def test_capture_json_run_fields(tmp_path):
+    data = _json_capture(
+        tmp_path,
+        {
+            "failed": True,
+            "marker": "<TO>",
+            "errno": 28,
+            "phases": {"dns": 0.0012, "tcp": None},
+            "headers": {"_status_line": "HTTP/1.1 200 OK", "Server": "x"},
+            "_assert_fails": [],
+        },
+    )
+    assert data["outcome"] == "REQUEST-FAILED"
+    assert data["marker"] == "<TO>"
+    assert data["curl_errno"] == 28
+    assert data["timings"] == {"dns": 0.0012, "tcp": None}
+    assert data["status_line"] == "HTTP/1.1 200 OK"
+    assert data["response_headers"] == {"Server": "x"}
+    assert data["assertion_failures"] == []
+    assert data["tls_verified"] is True
+
+
+def test_capture_format_json_cli(tmp_path):
+    subprocess.run(
+        [sys.executable, str(SCRIPT), "-t", "2", "--capture-on", "all"]
+        + ["--capture-format", "json", "-H", "Authorization: Bearer hunter2"]
+        + ["http://127.0.0.1:1/"],
+        capture_output=True,
+        timeout=60,
+        cwd=tmp_path,
+    )
+    (session,) = (tmp_path / "ce-capture").iterdir()
+    assert sorted(p.name for p in session.iterdir()) == [
+        "1.json",
+        "command-statement.json",
+    ]
+    stmt = json.loads((session / "command-statement.json").read_text())
+    assert stmt["captured_runs"] == [1]
+    assert stmt["capture_format"] == "json"
+    assert "hunter2" not in stmt["command"]
+    assert json.loads((session / "1.json").read_text())["outcome"] == "REQUEST-FAILED"
 
 
 def test_capture_dir_defaults_to_ce_capture(tmp_path):

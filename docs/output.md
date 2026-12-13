@@ -112,8 +112,9 @@ runs. What each marker typically means in the column it lands in is under
 > exactly like a healthy one. A clean `-k` run has **not** shown the certificate
 > is good; it has shown nothing about the certificate at all.
 >
-> The script prints a warning to stderr on every `-k` run, sets `"insecure":
-> true` in `--json` output, and exports
+> The script prints a warning to stderr on every `-k` run, records
+> `tls-verified: no` in capture files (`"tls_verified": false` with
+> `--capture-format json`), and exports
 > `check_endpoint_tls_verification_disabled 1` in `--prometheus` mode, so the
 > flag is always recoverable from the artefact rather than only from the command
 > line that produced it. If you paste a `-k` table into a ticket, say so.

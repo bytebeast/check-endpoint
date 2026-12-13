@@ -98,6 +98,19 @@ content-type: application/json
 ./check-endpoint.py -c 50 --capture-on error --capture-no-body https://example.com
 ```
 
+**JSON.** `--capture-format json` writes `command-statement.json` and `{run}.json`
+instead, for `jq` or a script. The fields match the `.out` file, with timings as
+raw seconds (`null` where the phase never completed). JSON has no bytes type, so
+the body is a `body` string when it is valid UTF-8 and `body_base64` when it is
+not, which keeps binary payloads byte-for-byte. `command-statement.json` lists the
+recorded runs in `captured_runs` once the probe finishes; it is `null` if the probe
+was killed before then.
+
+```bash
+./check-endpoint.py -c 20 --capture-on all --capture-format json https://example.com
+jq -s 'map(select(.timings.ttfb > 0.3) | .run)' ce-capture/*/[0-9]*.json
+```
+
 ![check-endpoint --capture-on failed, then the capture directory](../images/capture.png)
 
 ### Capture does not affect the timings
@@ -134,7 +147,7 @@ conditional. Use `--capture-no-body` if that buffering isn't worth it to you.
 
 ### Secrets
 
-`command-statement.out` records the invocation as a copy-pasteable, correctly
+`command-statement.out` (or `.json`) records the invocation as a copy-pasteable, correctly
 shell-quoted command. Since these files get attached to tickets and handed to
 other people - the same way this tool's table output already is - the values of
 `Authorization`-style headers (`authorization`, `x-api-key`, `x-auth-token`,
