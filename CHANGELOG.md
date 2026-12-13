@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.0.2 (2026-12-13)
+
+### Bug Fixes
+
+- handle Windows' Schannel wheel and code page
+
+### Documentation
+
+- **contributing**: add test coverage instructions
+- **readme**: label the options link Command Line Options
+- point docs/ folder readers at the docs site
+- **capture**: add JSON capture sample
+
+<!-- also in this release: build, ci, test -->
+
 ## v4.0.1 (2026-12-13)
 
 ### Bug Fixes
