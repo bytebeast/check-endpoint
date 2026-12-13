@@ -34,3 +34,26 @@ jobs:
       # Fails the job below fail_under in pyproject.toml.
       - run: python -m coverage run -m pytest
       - run: python -m coverage combine -q && python -m coverage report
+
+  # Windows is only covered by PyPI's pycurl wheel, never tested before this
+  # job. No coverage gate: fail_under is calibrated on Linux libcurl.
+  pytest-windows:
+    name: pytest (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt pytest
+
+      # The TLS test generates its cert with openssl, and the TLS backend
+      # decides whether https:// works without --cacert.
+      - run: openssl version
+      - run: python -c "import pycurl; print(pycurl.version)"
+
+      - run: python -m pytest

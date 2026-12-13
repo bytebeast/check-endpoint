@@ -86,7 +86,7 @@ def test_every_version_file_matches_in_the_repo():
     # write_versions refuses to run. Catch it on the PR that broke it.
     root = Path(release.__file__).resolve().parents[2]
     for name, pattern in release.VERSION_FILES:
-        assert pattern.search((root / name).read_text()), name
+        assert pattern.search((root / name).read_text(encoding="utf-8")), name
 
 
 def test_write_versions_moves_every_image_major_tag(tmp_path, monkeypatch):
@@ -129,7 +129,7 @@ def test_write_versions_refuses_a_major_tag_file_without_one(tmp_path, monkeypat
 def test_every_major_tag_file_matches_in_the_repo():
     root = Path(release.__file__).resolve().parents[2]
     for name in release.MAJOR_TAG_FILES:
-        assert release.MAJOR_TAG.search((root / name).read_text()), name
+        assert release.MAJOR_TAG.search((root / name).read_text(encoding="utf-8")), name
 
 
 # ----------------------------------------------------------- main()

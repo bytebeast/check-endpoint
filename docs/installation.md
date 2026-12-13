@@ -127,6 +127,7 @@ your platform's bundle from [CA bundle locations](#ca-bundle-locations).
 | Amazon Linux 2023 | - | `libcurl-devel` | Conflicts with `libcurl-minimal`; needs a swap first |
 | Alpine | `py3-pycurl` | `curl-dev`, `musl-dev` | No CA bundle by default; musl resolver differs |
 | FreeBSD | `py311-pycurl` | `curl` package | No CA bundle **and** no curl in base |
+| Windows | prebuilt wheel on PyPI | none | Schannel, not OpenSSL, does the TLS |
 
 ### macOS
 
@@ -289,6 +290,71 @@ python311` alone does not create a plain `python3`. Either `pkg install python3`
 (the meta port that provides the symlink), or invoke it explicitly as
 `python3.11 ./check-endpoint`.
 
+### Windows
+
+Python 3.10+ from [python.org](https://www.python.org/downloads/windows/) or
+`winget install Python.Python.3.12`, then in PowerShell:
+
+```powershell
+py -m venv $HOME\.venvs\check-endpoint
+& $HOME\.venvs\check-endpoint\Scripts\python -m pip install pycurl
+
+& $HOME\.venvs\check-endpoint\Scripts\python check-endpoint https://example.com
+```
+
+pip installs a prebuilt wheel, so there's nothing to compile. The shebang and
+`chmod +x` mean nothing on Windows, so always run the script through Python as
+above. Things that differ from the other platforms:
+
+- **The TLS backend is Schannel.** The wheel's libcurl carries both Schannel
+  and OpenSSL and uses Schannel, which shows as `(OpenSSL/...) Schannel` in
+  `pycurl.version`. It trusts the Windows certificate store, so there's no CA
+  bundle to install and corporate roots pushed by Group Policy just work.
+  `--cacert` still takes a PEM file.
+- **`TLS_HANDSHAKE` measures Schannel.** Don't compare it with numbers taken on
+  Linux, macOS or the container, which all use OpenSSL. For comparable numbers,
+  run the container below.
+- **`--tls-info` can't show the `tls:` line.** Schannel doesn't report the
+  negotiated version and cipher, so the line reads `(not reported by this
+  libcurl's TLS backend)`. The certificate details above it are unaffected.
+- **`--http2` works, `--http3-only` doesn't.** Same as the wheels elsewhere.
+- **Colours need a modern terminal.** Windows Terminal renders them. The
+  classic console window can print the raw escape codes instead; pass
+  `--no-color` or set `$env:NO_COLOR = "1"` there.
+- **Redirected output uses the ANSI code page.** If `> out.txt` fails with
+  `UnicodeEncodeError` on a non-Western locale, set `$env:PYTHONUTF8 = "1"`.
+
+#### Running it with Docker
+
+With [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+there's nothing else to install, and the same command works in PowerShell and
+`cmd`:
+
+```powershell
+docker run --rm -it ghcr.io/bytebeast/check-endpoint:4 -c 10 --stats https://example.com
+```
+
+- **Git Bash:** `-it` fails there with `the input device is not a TTY`. Prefix
+  the command with `winpty`, or drop `-t` and lose the colours.
+- **Probing something on your own machine:** inside the container `localhost`
+  is the container itself. Use `host.docker.internal` instead, for example
+  `http://host.docker.internal:8080/health`. An HTTPS certificate issued for
+  `localhost` won't match that name, so expect `<TLS-FAIL>` unless you pass
+  `-k`.
+- **Files in and out:** `--cacert` and `--capture-dir` see the container's
+  filesystem, not yours. Mount the current directory and point them into it:
+
+  ```powershell
+  docker run --rm -v "${PWD}:/work" ghcr.io/bytebeast/check-endpoint:4 --capture-on all --capture-dir /work/captures https://example.com
+  ```
+
+  In `cmd`, use `-v "%cd%:/work"` instead.
+- **What it measures:** TLS through OpenSSL, comparable with Linux and macOS,
+  but every request also crosses the NAT of Docker Desktop's WSL 2 VM, and DNS
+  goes through Docker's resolver. So `DNS` and `TCP` read a little higher than
+  a native run. Run natively to see what this machine sees, and in the container
+  to compare TLS with other platforms.
+
 ### CA bundle locations
 
 Useful when a `<TLS-FAIL>` needs to be traced to the client rather than the
@@ -300,6 +366,7 @@ endpoint:
 | RHEL / Rocky / Alma / AL2023 | `/etc/pki/tls/certs/ca-bundle.crt` | `ca-certificates` |
 | Alpine | `/etc/ssl/certs/ca-certificates.crt` | `ca-certificates` |
 | FreeBSD | `/usr/local/etc/ssl/cert.pem` | `ca_root_nss` |
+| Windows (Schannel) | Windows certificate store | built in |
 
 If the endpoint uses a private CA rather than a public one, installing the
 system bundle won't help - point `--cacert` at your own CA file instead. That
