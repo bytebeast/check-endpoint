@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.0.1 (2026-12-13)
+
+### Bug Fixes
+
+- **output**: set the HTTP/3 note apart and colour it
+
+### Documentation
+
+- add Homebrew install and point image refs at :4
+- **site**: add a Homebrew install card
+
+<!-- also in this release: ci -->
+
 ## v4.0.0 (2026-12-13)
 
 ### Refactoring
