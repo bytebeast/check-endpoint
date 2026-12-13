@@ -15,6 +15,7 @@ python3 -m pytest -k test_exit_0_when_all_good   # single test
 ruff check .                                  # lint, includes flake8-bandit "S" rules
 ruff format --check .                         # formatting, line length 88, double quotes
 python3 scripts/screenshots.py                # regenerate README and docs/ screenshots in images/ (live sites, needs bat + rsvg-convert; name shots to redo a subset)
+python3 scripts/build_site.py                 # build the Pages site into _build/site (needs Python 3.11+ and pip install -r requirements-docs.txt)
 ```
 
 Tests spin up throwaway servers on `127.0.0.1` (plain, refused, silent, stalled, TLS) and need `openssl` on PATH for the self-signed cert. In a sandbox that blocks local port binding, every network test fails with `PermissionError`; that is the environment, not the code.
@@ -49,4 +50,4 @@ Exit codes are part of the contract: `0` all good, `1` an assertion breached, `2
 - `python-security` runs ruff S rules, `pip-audit`, gitleaks and zizmor. Keep workflows zizmor-clean; YAML anchors are avoided on purpose because zizmor cannot follow them.
 - `image.yml` publishes `ghcr.io/bytebeast/check-endpoint` and `check-endpoint-exporter` (multi-arch). Release images are dispatched by `release.yml`'s tag job because a `GITHUB_TOKEN`-pushed tag does not trigger workflows.
 - `main` is protected and needs a PR plus code scanning. Release PRs (`chore(release): vX.Y.Z`) are opened by a GitHub App token so their checks run.
-- `site/index.html` is the GitHub Pages landing page, deployed by `pages.yml`.
+- `site/index.html` is the GitHub Pages landing page, deployed by `pages.yml`. The same workflow builds `docs/` and `README.md` with Zensical into `/docs/` via `scripts/build_site.py`, which stages them in `_build/src` and rewrites links that leave `docs/` (Zensical publishes only its `docs_dir`). A new `docs/*.md` page must be added to the `zensical.toml` nav or the build fails.
