@@ -47,6 +47,7 @@ def _version_files(tmp_path, monkeypatch, files):
     for name, text in files.items():
         (tmp_path / name).write_text(text)
     monkeypatch.setattr(release, "VERSION_FILES", [(n, APP_RE) for n in files])
+    monkeypatch.setattr(release, "MAJOR_TAG_FILES", [])
 
 
 def test_write_versions_refuses_a_file_that_stopped_matching(tmp_path, monkeypatch):
@@ -88,6 +89,49 @@ def test_every_version_file_matches_in_the_repo():
         assert pattern.search((root / name).read_text()), name
 
 
+def test_write_versions_moves_every_image_major_tag(tmp_path, monkeypatch):
+    # README carries the badge too, so both rewrites must land in one file
+    # without the second clobbering the first.
+    readme = (
+        "Version-4.0.0-\n"
+        "docker run ghcr.io/bytebeast/check-endpoint:4 x\n"
+        "kubectl --image=ghcr.io/bytebeast/check-endpoint:4 \\\n"
+        "pinned ghcr.io/bytebeast/check-endpoint:4.0.0\n"
+        "other ghcr.io/bytebeast/check-endpoint-exporter:4\n"
+    )
+    _version_files(tmp_path, monkeypatch, {"README.md": readme})
+    monkeypatch.setattr(
+        release,
+        "VERSION_FILES",
+        [("README.md", re.compile(r"Version-(?P<version>[0-9.]+)-"))],
+    )
+    monkeypatch.setattr(release, "MAJOR_TAG_FILES", ["README.md"])
+
+    assert release.write_versions("5.0.0", dry_run=False) == ["README.md"]
+    assert (tmp_path / "README.md").read_text() == (
+        "Version-5.0.0-\n"
+        "docker run ghcr.io/bytebeast/check-endpoint:5 x\n"
+        "kubectl --image=ghcr.io/bytebeast/check-endpoint:5 \\\n"
+        "pinned ghcr.io/bytebeast/check-endpoint:4.0.0\n"
+        "other ghcr.io/bytebeast/check-endpoint-exporter:4\n"
+    )
+
+
+def test_write_versions_refuses_a_major_tag_file_without_one(tmp_path, monkeypatch):
+    _version_files(tmp_path, monkeypatch, {"a.py": 'APP_VERSION = "4.0.0"\n'})
+    (tmp_path / "docs.md").write_text("no image here\n")
+    monkeypatch.setattr(release, "MAJOR_TAG_FILES", ["docs.md"])
+    with pytest.raises(SystemExit, match="docs.md"):
+        release.write_versions("5.0.0", dry_run=False)
+    assert (tmp_path / "a.py").read_text() == 'APP_VERSION = "4.0.0"\n'
+
+
+def test_every_major_tag_file_matches_in_the_repo():
+    root = Path(release.__file__).resolve().parents[2]
+    for name in release.MAJOR_TAG_FILES:
+        assert release.MAJOR_TAG.search((root / name).read_text()), name
+
+
 # ----------------------------------------------------------- main()
 
 
@@ -110,6 +154,7 @@ def _main(repo, monkeypatch, capsys, *argv):
     monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
     monkeypatch.setattr(sys, "argv", ["release.py", *argv])
     monkeypatch.setattr(release, "VERSION_FILES", [("app.py", APP_RE)])
+    monkeypatch.setattr(release, "MAJOR_TAG_FILES", [])
     rc = release.main()
     return rc, capsys.readouterr().out
 

@@ -86,6 +86,19 @@ VERSION_FILES = [
     ),
 ]
 
+# Docs that point at the CLI image's major tag (`check-endpoint:4`), so users
+# follow the current major instead of a pinned release. Unlike VERSION_FILES,
+# every occurrence is rewritten, with the major number only. A pinned
+# `check-endpoint:4.0.0` and the exporter image are left alone.
+MAJOR_TAG = re.compile(r"(ghcr\.io/bytebeast/check-endpoint:)[0-9]+(?![.0-9])")
+MAJOR_TAG_FILES = [
+    "README.md",
+    "docs/installation.md",
+    "site/index.html",
+    "contrib/check-endpoint-cli/README.md",
+    "contrib/check-endpoint-cli/debug-pod.yaml",
+]
+
 CHANGELOG = "CHANGELOG.md"
 
 # Jira issue keys. Narrow this to your real project keys, e.g.
@@ -254,7 +267,8 @@ def write_versions(new, dry_run):
     A listed file that is missing or no longer matches its pattern is an
     error, not a skip: skipping it shipped a release with that file still on
     the old version. Every file is checked before any is written."""
-    updates = []
+    # Keyed by file so a file in both lists (README.md) gets both edits.
+    updates = {}
     for name, pattern in VERSION_FILES:
         path = Path(name)
         if path.is_symlink():
@@ -264,10 +278,19 @@ def write_versions(new, dry_run):
         if not m:
             sys.exit(f"error: no version found in {name}; update VERSION_FILES")
         start, end = m.span("version")
-        updates.append((name, m.string[:start] + new + m.string[end:]))
+        updates[name] = m.string[:start] + new + m.string[end:]
+
+    major = new.split(".")[0]
+    for name in MAJOR_TAG_FILES:
+        path = Path(name)
+        text = updates.get(name) or (path.read_text() if path.is_file() else "")
+        text, count = MAJOR_TAG.subn(rf"\g<1>{major}", text)
+        if not count:
+            sys.exit(f"error: no image major tag in {name}; update MAJOR_TAG_FILES")
+        updates[name] = text
 
     changed = []
-    for name, new_text in updates:
+    for name, new_text in updates.items():
         if new_text != Path(name).read_text():
             if not dry_run:
                 Path(name).write_text(new_text)
