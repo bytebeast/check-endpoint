@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1670" height="240" viewBox="0 0 1670 240">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py -c 3 -S -X POST \</text>
+<text x="20.0" y="54" fill="#cdd6f4">  -H &quot;Authorization: Bearer ${GROQ_API_KEY}&quot; \</text>
+<text x="20.0" y="74" fill="#cdd6f4">  -H &quot;Content-Type: application/json&quot; \</text>
+<text x="20.0" y="94" fill="#cdd6f4">  -d &#x27;{&quot;model&quot;: &quot;openai/gpt-oss-120b&quot;, &quot;stream&quot;: true, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Count slowly from 1 to 100.&quot;}]}&#x27; \</text>
+<text x="20.0" y="114" fill="#cdd6f4">  https://api.groq.com/openai/v1/chat/completions</text>
+<text x="20.0" y="134" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="134" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="134" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="134" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="134" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="134" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="134" fill="#89b4fa" font-weight="bold">UPLOAD      </text>
+<text x="742.4" y="134" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="843.2" y="134" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="952.4" y="134" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="1053.2" y="134" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1154.0" y="134" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1246.4" y="134" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1355.6" y="134" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="1414.4" y="134" fill="#89b4fa" font-weight="bold">CHUNKS  </text>
+<text x="1481.6" y="134" fill="#89b4fa" font-weight="bold">AVG_GAP   </text>
+<text x="1565.6" y="134" fill="#89b4fa" font-weight="bold">MAX_GAP   </text>
+<text x="20.0" y="154" fill="#6c7086">1   </text>
+<text x="53.6" y="154" fill="#b4befe">172.64.149.20   </text>
+<text x="188.0" y="154" fill="#89dceb">1</text>
+<text x="196.4" y="154" fill="#94e2d5">ms</text>
+<text x="288.8" y="154" fill="#94e2d5">20</text>
+<text x="305.6" y="154" fill="#89dceb">ms</text>
+<text x="398.0" y="154" fill="#94e2d5">53</text>
+<text x="414.8" y="154" fill="#89dceb">ms</text>
+<text x="524.0" y="154" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="154" fill="#6c7086">&lt;1ms        </text>
+<text x="742.4" y="154" fill="#f9e2af">294</text>
+<text x="767.6" y="154" fill="#fab387">ms</text>
+<text x="843.2" y="154" fill="#6c7086">n/a          </text>
+<text x="952.4" y="154" fill="#f9e2af">665</text>
+<text x="977.6" y="154" fill="#fab387">ms</text>
+<text x="1053.2" y="154" fill="#fab387" font-weight="bold">1.03</text>
+<text x="1086.8" y="154" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1154.0" y="154" fill="#a6e3a1">200        </text>
+<text x="1246.4" y="154" fill="#f9e2af">75.7KB       </text>
+<text x="1355.6" y="154" fill="#94e2d5">h2     </text>
+<text x="1414.4" y="154" fill="#cdd6f4">250     </text>
+<text x="1481.6" y="154" fill="#89dceb">3</text>
+<text x="1490.0" y="154" fill="#94e2d5">ms</text>
+<text x="1565.6" y="154" fill="#94e2d5">91</text>
+<text x="1582.4" y="154" fill="#89dceb">ms</text>
+<text x="20.0" y="174" fill="#6c7086">2   </text>
+<text x="53.6" y="174" fill="#b4befe">172.64.149.20   </text>
+<text x="188.0" y="174" fill="#89dceb">1</text>
+<text x="196.4" y="174" fill="#94e2d5">ms</text>
+<text x="288.8" y="174" fill="#94e2d5">36</text>
+<text x="305.6" y="174" fill="#89dceb">ms</text>
+<text x="398.0" y="174" fill="#94e2d5">34</text>
+<text x="414.8" y="174" fill="#89dceb">ms</text>
+<text x="524.0" y="174" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="174" fill="#6c7086">&lt;1ms        </text>
+<text x="742.4" y="174" fill="#f9e2af">191</text>
+<text x="767.6" y="174" fill="#fab387">ms</text>
+<text x="843.2" y="174" fill="#6c7086">n/a          </text>
+<text x="952.4" y="174" fill="#f9e2af">780</text>
+<text x="977.6" y="174" fill="#fab387">ms</text>
+<text x="1053.2" y="174" fill="#fab387" font-weight="bold">1.04</text>
+<text x="1086.8" y="174" fill="#f9e2af" font-weight="bold">s</text>
+<text x="1154.0" y="174" fill="#a6e3a1">200        </text>
+<text x="1246.4" y="174" fill="#f9e2af">88.6KB       </text>
+<text x="1355.6" y="174" fill="#94e2d5">h2     </text>
+<text x="1414.4" y="174" fill="#a6adc8">280     </text>
+<text x="1481.6" y="174" fill="#89dceb">3</text>
+<text x="1490.0" y="174" fill="#94e2d5">ms</text>
+<text x="1565.6" y="174" fill="#94e2d5">93</text>
+<text x="1582.4" y="174" fill="#89dceb">ms</text>
+<text x="20.0" y="194" fill="#6c7086">3   </text>
+<text x="53.6" y="194" fill="#b4befe">172.64.149.20   </text>
+<text x="188.0" y="194" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="194" fill="#94e2d5">17</text>
+<text x="305.6" y="194" fill="#89dceb">ms</text>
+<text x="398.0" y="194" fill="#94e2d5">37</text>
+<text x="414.8" y="194" fill="#89dceb">ms</text>
+<text x="524.0" y="194" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="194" fill="#6c7086">&lt;1ms        </text>
+<text x="742.4" y="194" fill="#f9e2af">283</text>
+<text x="767.6" y="194" fill="#fab387">ms</text>
+<text x="843.2" y="194" fill="#6c7086">n/a          </text>
+<text x="952.4" y="194" fill="#f9e2af">546</text>
+<text x="977.6" y="194" fill="#fab387">ms</text>
+<text x="1053.2" y="194" fill="#f9e2af">884</text>
+<text x="1078.4" y="194" fill="#fab387">ms</text>
+<text x="1154.0" y="194" fill="#a6e3a1">200        </text>
+<text x="1246.4" y="194" fill="#f9e2af">69.1KB       </text>
+<text x="1355.6" y="194" fill="#94e2d5">h2     </text>
+<text x="1414.4" y="194" fill="#cdd6f4">255     </text>
+<text x="1481.6" y="194" fill="#89dceb">2</text>
+<text x="1490.0" y="194" fill="#94e2d5">ms</text>
+<text x="1565.6" y="194" fill="#94e2d5">91</text>
+<text x="1582.4" y="194" fill="#89dceb">ms</text>
+<text x="20.0" y="214" fill="#cdd6f4">note: the server advertises HTTP/3 (alt-svc: h3=&quot;:443&quot;; ma=86400); add --http3-only to measure it</text>
+</g>
+</svg>

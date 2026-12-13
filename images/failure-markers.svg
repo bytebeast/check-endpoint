@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1334" height="320" viewBox="0 0 1334 320">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py -c 2 -t 3 https://does-not-exist.invalid</text>
+<text x="20.0" y="54" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="54" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="54" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="54" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="54" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="54" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="54" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="54" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="54" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="54" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="54" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="54" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="54" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="74" fill="#6c7086">1   </text>
+<text x="53.6" y="74" fill="#6c7086">-               </text>
+<text x="188.0" y="74" fill="#f38ba8" font-weight="bold">&lt;DNS-FAIL&gt;  </text>
+<text x="288.8" y="74" fill="#6c7086">-            </text>
+<text x="398.0" y="74" fill="#6c7086">n/a            </text>
+<text x="524.0" y="74" fill="#6c7086">-             </text>
+<text x="641.6" y="74" fill="#6c7086">-           </text>
+<text x="742.4" y="74" fill="#6c7086">n/a          </text>
+<text x="851.6" y="74" fill="#6c7086">-           </text>
+<text x="952.4" y="74" fill="#6c7086">-           </text>
+<text x="1053.2" y="74" fill="#6c7086">-          </text>
+<text x="1145.6" y="74" fill="#6c7086">-            </text>
+<text x="1254.8" y="74" fill="#6c7086">-      </text>
+<text x="20.0" y="94" fill="#6c7086">2   </text>
+<text x="53.6" y="94" fill="#6c7086">-               </text>
+<text x="188.0" y="94" fill="#f38ba8" font-weight="bold">&lt;DNS-FAIL&gt;  </text>
+<text x="288.8" y="94" fill="#6c7086">-            </text>
+<text x="398.0" y="94" fill="#6c7086">n/a            </text>
+<text x="524.0" y="94" fill="#6c7086">-             </text>
+<text x="641.6" y="94" fill="#6c7086">-           </text>
+<text x="742.4" y="94" fill="#6c7086">n/a          </text>
+<text x="851.6" y="94" fill="#6c7086">-           </text>
+<text x="952.4" y="94" fill="#6c7086">-           </text>
+<text x="1053.2" y="94" fill="#6c7086">-          </text>
+<text x="1145.6" y="94" fill="#6c7086">-            </text>
+<text x="1254.8" y="94" fill="#6c7086">-      </text>
+<text x="20.0" y="134" fill="#a6e3a1">$</text>
+<text x="28.4" y="134" fill="#cdd6f4"> ./check-endpoint.py -c 2 -t 3 http://127.0.0.1:1</text>
+<text x="20.0" y="154" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="154" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="154" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="154" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="154" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="154" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="154" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="154" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="154" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="154" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="154" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="154" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="154" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="174" fill="#6c7086">1   </text>
+<text x="53.6" y="174" fill="#b4befe">127.0.0.1       </text>
+<text x="188.0" y="174" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="174" fill="#f38ba8" font-weight="bold">&lt;CONN-FAIL&gt;  </text>
+<text x="398.0" y="174" fill="#6c7086">n/a            </text>
+<text x="524.0" y="174" fill="#6c7086">-             </text>
+<text x="641.6" y="174" fill="#6c7086">-           </text>
+<text x="742.4" y="174" fill="#6c7086">n/a          </text>
+<text x="851.6" y="174" fill="#6c7086">-           </text>
+<text x="952.4" y="174" fill="#6c7086">-           </text>
+<text x="1053.2" y="174" fill="#6c7086">-          </text>
+<text x="1145.6" y="174" fill="#6c7086">-            </text>
+<text x="1254.8" y="174" fill="#6c7086">-      </text>
+<text x="20.0" y="194" fill="#6c7086">2   </text>
+<text x="53.6" y="194" fill="#b4befe">127.0.0.1       </text>
+<text x="188.0" y="194" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="194" fill="#f38ba8" font-weight="bold">&lt;CONN-FAIL&gt;  </text>
+<text x="398.0" y="194" fill="#6c7086">n/a            </text>
+<text x="524.0" y="194" fill="#6c7086">-             </text>
+<text x="641.6" y="194" fill="#6c7086">-           </text>
+<text x="742.4" y="194" fill="#6c7086">n/a          </text>
+<text x="851.6" y="194" fill="#6c7086">-           </text>
+<text x="952.4" y="194" fill="#6c7086">-           </text>
+<text x="1053.2" y="194" fill="#6c7086">-          </text>
+<text x="1145.6" y="194" fill="#6c7086">-            </text>
+<text x="1254.8" y="194" fill="#6c7086">-      </text>
+<text x="20.0" y="234" fill="#a6e3a1">$</text>
+<text x="28.4" y="234" fill="#cdd6f4"> ./check-endpoint.py -c 2 -t 3 https://10.255.255.1</text>
+<text x="20.0" y="254" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="254" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="254" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="254" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="254" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="254" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="254" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="254" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="254" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="254" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="254" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="254" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="254" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="274" fill="#6c7086">1   </text>
+<text x="53.6" y="274" fill="#b4befe">10.255.255.1    </text>
+<text x="188.0" y="274" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="274" fill="#f38ba8" font-weight="bold">&lt;TO&gt;         </text>
+<text x="398.0" y="274" fill="#6c7086">n/a            </text>
+<text x="524.0" y="274" fill="#6c7086">-             </text>
+<text x="641.6" y="274" fill="#6c7086">-           </text>
+<text x="742.4" y="274" fill="#6c7086">n/a          </text>
+<text x="851.6" y="274" fill="#6c7086">-           </text>
+<text x="952.4" y="274" fill="#6c7086">-           </text>
+<text x="1053.2" y="274" fill="#6c7086">-          </text>
+<text x="1145.6" y="274" fill="#6c7086">-            </text>
+<text x="1254.8" y="274" fill="#6c7086">-      </text>
+<text x="20.0" y="294" fill="#6c7086">2   </text>
+<text x="53.6" y="294" fill="#b4befe">10.255.255.1    </text>
+<text x="188.0" y="294" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="294" fill="#f38ba8" font-weight="bold">&lt;TO&gt;         </text>
+<text x="398.0" y="294" fill="#6c7086">n/a            </text>
+<text x="524.0" y="294" fill="#6c7086">-             </text>
+<text x="641.6" y="294" fill="#6c7086">-           </text>
+<text x="742.4" y="294" fill="#6c7086">n/a          </text>
+<text x="851.6" y="294" fill="#6c7086">-           </text>
+<text x="952.4" y="294" fill="#6c7086">-           </text>
+<text x="1053.2" y="294" fill="#6c7086">-          </text>
+<text x="1145.6" y="294" fill="#6c7086">-            </text>
+<text x="1254.8" y="294" fill="#6c7086">-      </text>
+</g>
+</svg>
