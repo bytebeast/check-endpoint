@@ -11,7 +11,7 @@ body:
       options:
         - README.md
         - "docs/ (the per-topic guides linked from the README)"
-        - "--help output (the epilog in check-endpoint.py's argparse setup)"
+        - "--help output (the epilog in check-endpoint's argparse setup)"
         - "contrib/ READMEs (CLI image, exporter, finding-bad-host)"
         - "Project site (site/index.html)"
         - CONTRIBUTING.md or SECURITY.md

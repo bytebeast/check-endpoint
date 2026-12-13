@@ -21,7 +21,7 @@ without the flag. `--http2` makes the request explicit and fails fast (exit
 `2`, with rebuild instructions) when nghttp2 is missing.
 
 ```bash
-./check-endpoint.py -c 5 --http2 https://www.cloudflare.com
+./check-endpoint -c 5 --http2 https://www.cloudflare.com
 ```
 
 ![check-endpoint --http2](../images/http2.png)
@@ -37,7 +37,7 @@ RFC 7540 Section 3.4). Only useful when you control both ends and know the
 server accepts h2c; most public servers reject it. For HTTPS use `--http2`.
 
 ```bash
-./check-endpoint.py --http2-prior-knowledge http://my-svc.my-ns.svc.cluster.local:8080/health
+./check-endpoint --http2-prior-knowledge http://my-svc.my-ns.svc.cluster.local:8080/health
 ```
 
 ## `--http3-only`
@@ -48,7 +48,7 @@ at the first byte, too late for the live `TCP_CONNECT` and `TLS_HANDSHAKE`
 cells. It needs an `https://` URL; `http://` exits `2`.
 
 ```bash
-./check-endpoint.py -c 5 --http3-only https://www.cloudflare.com
+./check-endpoint -c 5 --http3-only https://www.cloudflare.com
 ```
 
 ![check-endpoint --http3-only](../images/http3.png)
@@ -101,7 +101,7 @@ show where those streams go. How to read cold vs warm numbers is in
 [Cold vs warm connections](stats-and-reuse.md#cold-vs-warm-connections---reuse---stats).
 
 ```bash
-./check-endpoint.py -c 5 --reuse --http2 https://www.cloudflare.com
+./check-endpoint -c 5 --reuse --http2 https://www.cloudflare.com
 ```
 
 ## How the timers line up

@@ -1,10 +1,11 @@
-"""Tests for check-endpoint.py. Run with:  python3 -m pytest -q tests
+"""Tests for check-endpoint. Run with:  python3 -m pytest -q tests
 
 Needs pycurl (and openssl on PATH for the TLS test). Every network test talks
 to a throwaway server on 127.0.0.1, so nothing leaves the machine.
 """
 
 import base64
+import importlib.machinery
 import importlib.util
 import io
 import json
@@ -21,8 +22,11 @@ from pathlib import Path
 import pycurl
 import pytest
 
-SCRIPT = Path(__file__).resolve().parent.parent / "check-endpoint.py"
-_spec = importlib.util.spec_from_file_location("check_endpoint", SCRIPT)
+SCRIPT = Path(__file__).resolve().parent.parent / "check-endpoint"
+# No .py extension, so the loader has to be named explicitly; without it
+# spec_from_file_location returns None.
+_loader = importlib.machinery.SourceFileLoader("check_endpoint", str(SCRIPT))
+_spec = importlib.util.spec_from_file_location("check_endpoint", SCRIPT, loader=_loader)
 ce = importlib.util.module_from_spec(_spec)
 sys.modules["check_endpoint"] = ce
 _spec.loader.exec_module(ce)
@@ -571,12 +575,13 @@ def test_http3_only_bad_arguments(args, stderr):
 
 def test_http3_only_refused_without_libcurl_support():
     code = (
-        "import importlib.util, sys\n"
-        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1])\n"
+        "import importlib.machinery, importlib.util, sys\n"
+        "loader = importlib.machinery.SourceFileLoader('ce', sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1], loader=loader)\n"
         "ce = importlib.util.module_from_spec(spec)\n"
         "spec.loader.exec_module(ce)\n"
         "ce._HAS_HTTP3 = False\n"
-        "sys.argv = ['check-endpoint.py', '--http3-only', 'https://example.test/']\n"
+        "sys.argv = ['check-endpoint', '--http3-only', 'https://example.test/']\n"
         "ce.main()\n"
     )
     r = subprocess.run(
@@ -1532,13 +1537,14 @@ def _run_with_throttle_counter(url, counts):
     successive values from counts, so the warning path runs without a real
     CPU quota."""
     code = (
-        "import importlib.util, sys\n"
-        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1])\n"
+        "import importlib.machinery, importlib.util, sys\n"
+        "loader = importlib.machinery.SourceFileLoader('ce', sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1], loader=loader)\n"
         "ce = importlib.util.module_from_spec(spec)\n"
         "spec.loader.exec_module(ce)\n"
         f"counts = iter({counts!r})\n"
         "ce.read_cpu_throttled = lambda: next(counts)\n"
-        "sys.argv = ['check-endpoint.py', *sys.argv[2:]]\n"
+        "sys.argv = ['check-endpoint', *sys.argv[2:]]\n"
         "ce.main()\n"
     )
     return subprocess.run(
@@ -1670,9 +1676,7 @@ def test_exporter_upload_metric_follows_data_flag(servers, extra, has_upload):
 def test_contrib_copies_match_root_script():
     root = SCRIPT.read_bytes()
     for sub in ("check-endpoint-cli", "check-endpoint-exporter"):
-        assert (
-            SCRIPT.parent / "contrib" / sub / "check-endpoint.py"
-        ).read_bytes() == root
+        assert (SCRIPT.parent / "contrib" / sub / "check-endpoint").read_bytes() == root
 
 
 def test_site_timeline_matches_images_copy():

@@ -13,6 +13,7 @@ proxy, or every row shows the proxy (IP "-", "<1ms" DNS/TCP).
 """
 
 import contextlib
+import importlib.machinery
 import importlib.util
 import io
 import logging
@@ -29,7 +30,7 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "check-endpoint.py"
+SCRIPT = ROOT / "check-endpoint"
 IMAGES = ROOT / "images"
 
 BG = "#1e1e2e"
@@ -72,14 +73,16 @@ GROQ_BODY = (
 
 
 def load_ce():
-    spec = importlib.util.spec_from_file_location("ce", SCRIPT)
+    # No .py extension, so spec_from_file_location needs the loader spelled out.
+    loader = importlib.machinery.SourceFileLoader("ce", str(SCRIPT))
+    spec = importlib.util.spec_from_file_location("ce", SCRIPT, loader=loader)
     ce = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ce)
     return ce
 
 
 def check_endpoint(*args: str) -> tuple[str, int]:
-    """Run check-endpoint.py in-process with colour forced on.
+    """Run check-endpoint in-process with colour forced on.
 
     Returns its output and exit code.
 
@@ -216,7 +219,7 @@ def curl_timings() -> list[str]:
 
 def ce_block(*args: str, shown: tuple[str, ...] = (), show_exit: bool = False) -> str:
     """Prompt plus output; `shown` overrides the displayed command lines."""
-    shown = shown or (shlex.join(["./check-endpoint.py", *args]),)
+    shown = shown or (shlex.join(["./check-endpoint", *args]),)
     output, code = check_endpoint(*args)
     block = prompt(*shown) + output
     if show_exit:
@@ -239,7 +242,7 @@ def groq(*flags: str) -> list[str]:
             *("-d", GROQ_BODY, url),
             # Display the variable, never the key itself.
             shown=(
-                f"./check-endpoint.py {' '.join(flags)} -X POST",
+                f"./check-endpoint {' '.join(flags)} -X POST",
                 '-H "Authorization: Bearer ${GROQ_API_KEY}"',
                 '-H "Content-Type: application/json"',
                 f"-d '{GROQ_BODY}'",
@@ -264,7 +267,7 @@ def capture() -> list[str]:
             *args,
             *("--capture-dir", tmp, url),
             shown=(
-                shlex.join(["./check-endpoint.py", *args]),
+                shlex.join(["./check-endpoint", *args]),
                 f"--capture-dir {SHOWN_CAPTURE_DIR} {url}",
             ),
         )
@@ -298,7 +301,7 @@ def prometheus() -> list[str]:
         proc.wait()
     samples = [line for line in metrics.splitlines() if not line.startswith("#")]
     return [
-        prompt(f"./check-endpoint.py --prometheus --prometheus-port 9109 {url} &"),
+        prompt(f"./check-endpoint --prometheus --prometheus-port 9109 {url} &"),
         prompt("curl -s localhost:9109/metrics | grep -v '^#'")
         + "\n".join(samples)
         + "\n",

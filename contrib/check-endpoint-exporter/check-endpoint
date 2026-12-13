@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-check-endpoint.py: live per-phase HTTP timing probe, curl-style.
+check-endpoint: live per-phase HTTP timing probe, curl-style.
 
 Usage:
-    ./check-endpoint.py -c 10 https://example.com
+    ./check-endpoint -c 10 https://example.com
 
 Requires pycurl (libcurl Python binding). Recommended install via pyenv so it
 stays isolated from your system Python:
@@ -3298,7 +3298,7 @@ def main():
         prog=os.path.basename(sys.argv[0]),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
-            "check-endpoint.py: live per-phase HTTP timing probe, curl-style.\n\n"
+            "check-endpoint: live per-phase HTTP timing probe, curl-style.\n\n"
             "Sends one or more requests to a URL and prints DNS, TCP, TLS, and\n"
             "transfer timing for each phase as it happens (not all at once at the\n"
             "end), so a hung request visibly stalls at whichever phase is stuck.\n"
@@ -3615,7 +3615,7 @@ WHAT IT CAN FIND
   [PRE-TRANSFER] Client-side & proxy setup
     - Non-zero PRE-TRANSFER: this phase is internal libcurl bookkeeping
       and is normally ~0ms; consistently high values indicate CPU
-      pressure on the machine running check-endpoint.py itself
+      pressure on the machine running check-endpoint itself
     - Proxy tunnel setup: when connecting through an HTTP proxy, the
       CONNECT exchange lands in this column rather than in TCP_CONNECT
     - A useful control: because it should be ~0ms on a direct connection,
@@ -4107,96 +4107,96 @@ ANALYSIS, CHECKS, AND EXPORT
 
 EXAMPLES
   Basic single request:
-      ./check-endpoint.py https://example.com
+      ./check-endpoint https://example.com
 
   10 requests, 5 second timeout:
-      ./check-endpoint.py -c 10 -t 5 https://example.com
+      ./check-endpoint -c 10 -t 5 https://example.com
 
   Force IPv6, use a Chrome User-Agent:
-      ./check-endpoint.py -6 -a chrome https://example.com
+      ./check-endpoint -6 -a chrome https://example.com
 
   Send a custom header:
-      ./check-endpoint.py -H "Authorization: Bearer xyz123" https://example.com/api
+      ./check-endpoint -H "Authorization: Bearer xyz123" https://example.com/api
 
   Send multiple headers:
-      ./check-endpoint.py -H "X-Trace-Id: 42" -H "Accept: application/json" https://example.com
+      ./check-endpoint -H "X-Trace-Id: 42" -H "Accept: application/json" https://example.com
 
   POST a JSON body inline (implies POST automatically):
-      ./check-endpoint.py -d '{{"foo":"bar"}}' -H "Content-Type: application/json" https://example.com/api
+      ./check-endpoint -d '{{"foo":"bar"}}' -H "Content-Type: application/json" https://example.com/api
 
   POST a body read from a file (curl-style @file):
-      ./check-endpoint.py -d @payload.json -H "Content-Type: application/json" https://example.com/api
+      ./check-endpoint -d @payload.json -H "Content-Type: application/json" https://example.com/api
 
   Force a specific method, e.g. PUT with no body:
-      ./check-endpoint.py -X PUT https://example.com/api/resource/1
+      ./check-endpoint -X PUT https://example.com/api/resource/1
 
   Pin all repeats to the IP first resolved (avoid round-robin drift):
-      ./check-endpoint.py -c 10 -P https://example.com
+      ./check-endpoint -c 10 -P https://example.com
 
   Pin all repeats to a specific known IP:
-      ./check-endpoint.py -c 10 -p 93.184.216.34 https://example.com
+      ./check-endpoint -c 10 -p 93.184.216.34 https://example.com
 
   Test an SSE / chunked-streaming endpoint and see per-chunk cadence:
-      ./check-endpoint.py -c 10 -S -H "Accept: text/event-stream" https://example.com/stream
+      ./check-endpoint -c 10 -S -H "Accept: text/event-stream" https://example.com/stream
 
   Percentile summary across 20 runs:
-      ./check-endpoint.py -c 20 --stats https://example.com
+      ./check-endpoint -c 20 --stats https://example.com
 
   Cold vs warm: run 1 opens the connection, runs 2-10 reuse it:
-      ./check-endpoint.py -c 10 --reuse --stats https://example.com
+      ./check-endpoint -c 10 --reuse --stats https://example.com
 
   CI health check (nonzero exit if slow or not 200):
-      ./check-endpoint.py --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health
+      ./check-endpoint --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health
 
   Validate the body and inspect the TLS certificate:
-      ./check-endpoint.py --expect-body '"status":"ok"' --tls-info https://example.com/health
+      ./check-endpoint --expect-body '"status":"ok"' --tls-info https://example.com/health
 
   Show response headers and cache status:
-      ./check-endpoint.py --show-headers https://example.com
+      ./check-endpoint --show-headers https://example.com
 
   See which backend/edge served each of 10 requests (CDN chains collapse to
   the final serving edge/PoP by default):
-      ./check-endpoint.py -c 10 --server-hints https://example.com
+      ./check-endpoint -c 10 --server-hints https://example.com
 
   Same, but show the FULL multi-hop CDN chain instead of just the final hop:
-      ./check-endpoint.py -c 10 --server-hints --full-cdn https://example.com
+      ./check-endpoint -c 10 --server-hints --full-cdn https://example.com
 
   Track a specific header per request (repeatable), e.g. a backend id:
-      ./check-endpoint.py -c 10 --capture-header x-backend --capture-header x-pod https://example.com
+      ./check-endpoint -c 10 --capture-header x-backend --capture-header x-pod https://example.com
 
   Every run opens a new connection, so each one can land on a different backend:
-      ./check-endpoint.py -c 10 --server-hints https://example.com
+      ./check-endpoint -c 10 --server-hints https://example.com
 
   Run a Prometheus exporter that re-probes on every scrape:
-      ./check-endpoint.py --prometheus --prometheus-port 9109 https://example.com
+      ./check-endpoint --prometheus --prometheus-port 9109 https://example.com
       # then: curl localhost:9109   (Prometheus scrapes the same endpoint)
 
   Capture the response of any run that fails an assertion:
-      ./check-endpoint.py -c 20 --assert-status 200 --capture-on failed https://example.com
+      ./check-endpoint -c 20 --assert-status 200 --capture-on failed https://example.com
 
   Capture every run into a chosen directory:
-      ./check-endpoint.py -c 5 --capture-on all --capture-dir /tmp/probes https://example.com
+      ./check-endpoint -c 5 --capture-on all --capture-dir /tmp/probes https://example.com
 
   Capture only transport failures, headers and timings but no body:
-      ./check-endpoint.py -c 50 --capture-on error --capture-no-body https://example.com
+      ./check-endpoint -c 50 --capture-on error --capture-no-body https://example.com
 
   Send a literal cookie (curl -b style):
-      ./check-endpoint.py -b "session=abc123; theme=dark" https://example.com
+      ./check-endpoint -b "session=abc123; theme=dark" https://example.com
 
   Send cookies read from a Netscape-format jar file:
-      ./check-endpoint.py -b cookies.txt https://example.com
+      ./check-endpoint -b cookies.txt https://example.com
 
   Save whatever cookies the server sets to a jar file (curl's -c, renamed -j here):
-      ./check-endpoint.py -j cookies.txt https://example.com
+      ./check-endpoint -j cookies.txt https://example.com
 
   Round-trip a session across repeated requests: load, save, reuse next time:
-      ./check-endpoint.py -b cookies.txt -j cookies.txt -c 5 https://example.com
+      ./check-endpoint -b cookies.txt -j cookies.txt -c 5 https://example.com
 
   See exactly what cookies were sent/received across all -c N runs:
-      ./check-endpoint.py -c 5 --show-cookies https://example.com
+      ./check-endpoint -c 5 --show-cookies https://example.com
 
   Test a login endpoint, then confirm the session cookie carries into the next request:
-      ./check-endpoint.py -c 2 -X POST -d '{{"user":"me","pass":"x"}}' \\
+      ./check-endpoint -c 2 -X POST -d '{{"user":"me","pass":"x"}}' \\
           -H "Content-Type: application/json" -b cookies.txt -j cookies.txt \\
           --show-cookies https://example.com/login
 

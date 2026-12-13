@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`check-endpoint.py` is a single-file Python CLI (about 4,600 lines) that probes a URL with pycurl and prints per-phase timing (DNS, TCP, TLS, pre-transfer, first byte, redirect, body, total) live as each phase completes. Standard library plus `pycurl`, nothing else. There is deliberately no `[build-system]`; users install it by copying the script onto their PATH, so `pyproject.toml` is tooling config only.
+`check-endpoint` is a single-file Python CLI (about 4,600 lines) that probes a URL with pycurl and prints per-phase timing (DNS, TCP, TLS, pre-transfer, first byte, redirect, body, total) live as each phase completes. Standard library plus `pycurl`, nothing else. There is deliberately no `[build-system]`; users install it by copying the script onto their PATH, so `pyproject.toml` is tooling config only.
 
 ## Commands
 
@@ -19,11 +19,11 @@ python3 scripts/screenshots.py                # regenerate README and docs/ scre
 
 Tests spin up throwaway servers on `127.0.0.1` (plain, refused, silent, stalled, TLS) and need `openssl` on PATH for the self-signed cert. In a sandbox that blocks local port binding, every network test fails with `PermissionError`; that is the environment, not the code.
 
-Tests load the script by path with `importlib` (the filename has a hyphen) as module `ce`, and also run it as a subprocess via `run_cli` to check exit codes and rendered output.
+Tests load the script by path with `importlib` and an explicit `SourceFileLoader` (the filename has a hyphen and no `.py`) as module `ce`, and also run it as a subprocess via `run_cli` to check exit codes and rendered output.
 
 ## Rules that are easy to break
 
-- **Contrib copies must be byte-identical to the root script.** `contrib/check-endpoint-cli/check-endpoint.py` and `contrib/check-endpoint-exporter/check-endpoint.py` exist so each Docker build context is standalone. After any edit to `check-endpoint.py`, run `cp check-endpoint.py contrib/check-endpoint-cli/ && cp check-endpoint.py contrib/check-endpoint-exporter/`. Enforced by `test_contrib_copies_match_root_script` and the `sync-check` workflow. Ruff excludes the copies, so lint findings only ever point at the root script.
+- **Contrib copies must be byte-identical to the root script.** `contrib/check-endpoint-cli/check-endpoint` and `contrib/check-endpoint-exporter/check-endpoint` exist so each Docker build context is standalone. After any edit to `check-endpoint`, run `cp check-endpoint contrib/check-endpoint-cli/ && cp check-endpoint contrib/check-endpoint-exporter/`. Enforced by `test_contrib_copies_match_root_script` and the `sync-check` workflow. Ruff excludes the copies, so lint findings only ever point at the root script.
 - **Never hand-edit versions or the CHANGELOG.** `.github/scripts/release.py` owns `APP_VERSION`, `pyproject.toml` `version`, both contrib copies, the README badge, `Chart.yaml` `appVersion`, the image tag in `kubernetes/deployment.yaml`, the version pill in `site/index.html` and the version placeholder in the bug report issue template (see `VERSION_FILES`). A hand-edited version without a matching `## vX.Y.Z` CHANGELOG heading is skipped by the tag job on purpose; tagging it would hide every releasable commit from the next release.
 - **Python 3.9 floor.** `requires-python = ">=3.9"` is the single source of truth and ruff derives its target from it; do not set `[tool.ruff] target-version`. The `datetime.UTC` try/except shim near the top of the script must survive. Raising the floor to 3.11+ enables UP017, which would rewrite that shim into a NameError on 3.9/3.10.
 - **Conventional commits drive releases.** `feat` is minor, `fix`/`perf` patch, `!` or `BREAKING CHANGE:` major, everything else no release. Ticket refs can go as a legacy prefix, trailing `(PROJ-123)`, or a `Refs:`/`Closes:` footer (see the `release.py` docstring).

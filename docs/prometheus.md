@@ -13,7 +13,7 @@ foreground until `Ctrl+C`. Use `--prometheus-port` (default 9109) and
 
 ```bash
 # serve metrics on :9109, probing example.com on each scrape
-./check-endpoint.py --prometheus --prometheus-port 9109 https://example.com
+./check-endpoint --prometheus --prometheus-port 9109 https://example.com
 # then, from anywhere that can reach it:
 curl localhost:9109/metrics
 ```

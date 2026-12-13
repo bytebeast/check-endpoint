@@ -15,10 +15,10 @@ phase it was stuck in.
 
 ```bash
 # Single request
-./check-endpoint.py https://example.com
+./check-endpoint https://example.com
 
 # 10 requests with a 5-second timeout
-./check-endpoint.py -c 10 -t 5 https://example.com
+./check-endpoint -c 10 -t 5 https://example.com
 ```
 
 ![check-endpoint -c 10](../images/basic.png)
@@ -37,19 +37,19 @@ and TLS handshake. To keep the connection open between runs, see
 
 ```bash
 # Custom auth header
-./check-endpoint.py -H "Authorization: Bearer xyz123" https://api.example.com/v1/data
+./check-endpoint -H "Authorization: Bearer xyz123" https://api.example.com/v1/data
 
 # Multiple headers
-./check-endpoint.py -H "X-Trace-Id: 42" -H "Accept: application/json" https://example.com
+./check-endpoint -H "X-Trace-Id: 42" -H "Accept: application/json" https://example.com
 
 # POST a JSON body (implies POST automatically)
-./check-endpoint.py -d '{"foo":"bar"}' -H "Content-Type: application/json" https://example.com/api
+./check-endpoint -d '{"foo":"bar"}' -H "Content-Type: application/json" https://example.com/api
 
 # POST from a file (curl-style @file)
-./check-endpoint.py -d @payload.json -H "Content-Type: application/json" https://example.com/api
+./check-endpoint -d @payload.json -H "Content-Type: application/json" https://example.com/api
 
 # Force a specific method
-./check-endpoint.py -X PUT https://example.com/api/resource/1
+./check-endpoint -X PUT https://example.com/api/resource/1
 ```
 
 ![check-endpoint -d with the UPLOAD column](../images/post-upload.png)
@@ -78,13 +78,13 @@ sets them. A `406 Not Acceptable` with `-a curl` that turns into a `200` with
 
 ```bash
 # Force IPv6, use Chrome's User-Agent
-./check-endpoint.py -6 -a chrome https://example.com
+./check-endpoint -6 -a chrome https://example.com
 
 # Pin all repeats to the first resolved IP (avoids round-robin drift)
-./check-endpoint.py -c 10 -P https://example.com
+./check-endpoint -c 10 -P https://example.com
 
 # Pin to a specific known IP
-./check-endpoint.py -c 10 -p 93.184.216.34 https://example.com
+./check-endpoint -c 10 -p 93.184.216.34 https://example.com
 ```
 
 ![check-endpoint -c 10 -P](../images/pin.png)

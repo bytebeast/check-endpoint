@@ -1,10 +1,10 @@
 # check-endpoint Prometheus exporter image.
 #
-# check-endpoint.py needs pycurl, which is a compiled binding to libcurl.
+# check-endpoint needs pycurl, which is a compiled binding to libcurl.
 # pycurl's manylinux wheel bundles its own libcurl and OpenSSL, so the image
 # installs that and needs no compiler and no libcurl package.
 #
-# Build from the REPOSITORY ROOT (so check-endpoint.py is in the context):
+# Build from the REPOSITORY ROOT (so check-endpoint is in the context):
 #   docker build -f contrib/check-endpoint-exporter/Dockerfile -t check-endpoint-exporter .
 #
 # Or build from this directory (a copy of the script lives here too):
@@ -30,9 +30,8 @@ RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
  && pip uninstall --yes pip setuptools wheel
 
 WORKDIR /app
-COPY check-endpoint.py /app/check-endpoint.py
-RUN chmod 0755 /app/check-endpoint.py \
-    && ln -s check-endpoint.py /app/check-endpoint
+COPY check-endpoint /app/check-endpoint
+RUN chmod 0755 /app/check-endpoint
 
 # Run as an unprivileged user.
 RUN useradd --system --uid 10001 --no-create-home exporter
@@ -50,5 +49,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
 # Example:
 #   docker run -p 9109:9109 check-endpoint-exporter \
 #     --prometheus --prometheus-bind 0.0.0.0 https://example.com
-ENTRYPOINT ["python", "/app/check-endpoint.py"]
+ENTRYPOINT ["python", "/app/check-endpoint"]
 CMD ["--help"]

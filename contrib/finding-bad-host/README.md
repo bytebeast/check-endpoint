@@ -18,7 +18,7 @@ parallel_jobs=10
 ips_file='ips.txt'
 
 parallel -j${parallel_jobs} --joblog probe.log --results 'output/{}.txt' \
-    ${HOME}/bin/check-endpoint.py -c 10 --pin-ip {} \
+    ${HOME}/bin/check-endpoint -c 10 --pin-ip {} \
         --capture-on failed --capture-dir captures/ "${url}" \
     :::: <(awk 1 ${ips_file})
 ```
@@ -28,7 +28,7 @@ That's the whole thing.
 
 ### What's going on here
 
-`--pin-ip` is doing the heavy lifting. It tells `check-endpoint.py` to talk to
+`--pin-ip` is doing the heavy lifting. It tells `check-endpoint` to talk to
 one specific IP while still presenting the real hostname, so SNI, the `Host`
 header, and cert verification all behave normally. You're testing one backend,
 but the request looks completely ordinary from the server's side.

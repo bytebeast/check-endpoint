@@ -80,7 +80,7 @@ PYCURL_SSL_LIBRARY=openssl pip install pycurl
 # Or install into the system Python directly
 PYCURL_SSL_LIBRARY=openssl pip install pycurl --break-system-packages
 
-chmod +x check-endpoint.py
+chmod +x check-endpoint
 ```
 
 > **On `--break-system-packages`:** recent Debian, Ubuntu, Fedora, RHEL, Amazon
@@ -279,7 +279,7 @@ Two things are missing from the base system:
 interpreters to `/usr/local/bin` as versioned binaries, and `pkg install
 python311` alone does not create a plain `python3`. Either `pkg install python3`
 (the meta port that provides the symlink), or invoke it explicitly as
-`python3.11 ./check-endpoint.py`.
+`python3.11 ./check-endpoint`.
 
 ### CA bundle locations
 
@@ -363,7 +363,7 @@ that pycurl was linked against.
 ```bash
 # In the same venv pycurl is installed in
 pip install pyinstaller
-pyinstaller --onefile --name check-endpoint check-endpoint.py
+pyinstaller --onefile --name check-endpoint check-endpoint
 
 ./dist/check-endpoint -c 10 --stats https://example.com
 ```

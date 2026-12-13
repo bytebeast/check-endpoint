@@ -5,7 +5,7 @@
 <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
 </defs>
 <rect width="680" height="375" fill="#1e1e2e" rx="10"/>
-<text x="340" y="37" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#cdd6f4" letter-spacing="0.4">check-endpoint.py - HTTP request phase breakdown</text>
+<text x="340" y="37" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="#cdd6f4" letter-spacing="0.4">check-endpoint - HTTP request phase breakdown</text>
 <rect x="60"  y="148" width="28"  height="50" rx="3" fill="#89dceb"/>
 <rect x="90"  y="148" width="78"  height="50" rx="3" fill="#74c7ec"/>
 <rect x="170" y="148" width="112" height="50" rx="3" fill="#cba6f7"/>

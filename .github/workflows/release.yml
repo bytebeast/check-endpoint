@@ -75,9 +75,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(sed -n 's/^APP_VERSION *= *"\(.*\)"/\1/p' check-endpoint.py)
+          version=$(sed -n 's/^APP_VERSION *= *"\(.*\)"/\1/p' check-endpoint)
           if [ -z "$version" ]; then
-            echo "::error::could not read APP_VERSION from check-endpoint.py"
+            echo "::error::could not read APP_VERSION from check-endpoint"
             exit 1
           fi
           tag="v$version"

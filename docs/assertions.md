@@ -20,7 +20,7 @@ request got no HTTP response (DNS, connect, TLS, timeout, ...) and no assertion
 was set. Before 3.0.0 that last case exited `0`.
 
 ```bash
-./check-endpoint.py --assert-status 200 --max-ttfb 300ms --max-total 1s \
+./check-endpoint --assert-status 200 --max-ttfb 300ms --max-total 1s \
     --expect-body '"status":"ok"' https://example.com/health
 echo $?   # 0 = healthy, 1 = something breached
 ```
@@ -31,19 +31,19 @@ More examples:
 
 ```bash
 # CI health check: exit non-zero if not 200, or slower than the thresholds
-./check-endpoint.py --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health
+./check-endpoint --assert-status 200 --max-ttfb 300ms --max-total 1s https://example.com/health
 
 # Validate the response body contains a substring, and inspect the TLS certificate
-./check-endpoint.py --expect-body '"status":"ok"' --tls-info https://example.com/health
+./check-endpoint --expect-body '"status":"ok"' --tls-info https://example.com/health
 
 # Validate the body against a regex (Python re syntax, searched anywhere in the body)
-./check-endpoint.py --expect-regex '"status"\s*:\s*"(ok|healthy)"' https://example.com/health
+./check-endpoint --expect-regex '"status"\s*:\s*"(ok|healthy)"' https://example.com/health
 
 # Case-insensitive match using an inline flag at the start of the pattern
-./check-endpoint.py --expect-regex '(?i)service is up' https://example.com/status
+./check-endpoint --expect-regex '(?i)service is up' https://example.com/status
 
 # Anchor to the whole body (^ and $ are body start/end unless you add (?m))
-./check-endpoint.py --expect-regex '^\s*OK\s*$' https://example.com/ping
+./check-endpoint --expect-regex '^\s*OK\s*$' https://example.com/ping
 ```
 
 ![check-endpoint --expect-body](../images/expect-body.png)

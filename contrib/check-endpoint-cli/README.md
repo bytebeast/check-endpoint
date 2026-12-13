@@ -16,7 +16,7 @@ this build cannot measure it rather than suggesting `--http3-only`.
 
 ## Build
 
-From the repository root, so `check-endpoint.py` is in the build context:
+From the repository root, so `check-endpoint` is in the build context:
 
 ```bash
 docker build -f contrib/check-endpoint-cli/Dockerfile -t check-endpoint .

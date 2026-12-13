@@ -1,7 +1,7 @@
 # -- The endpoint to probe on every scrape. REQUIRED.
 target:
   url: "https://example.com"
-# -- Probe behaviour (maps to check-endpoint.py flags).
+# -- Probe behaviour (maps to check-endpoint flags).
 probe:
   # requests per scrape; >1 also exposes per-scrape total-time percentiles
   count: 1

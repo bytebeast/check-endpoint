@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
-<title>check-endpoint.py: live per-phase HTTP timing probe</title>
+<title>check-endpoint: live per-phase HTTP timing probe</title>
 <rect width="1280" height="640" fill="#1e1e2e"/>
 <rect width="8" height="640" fill="#89b4fa"/>
-<text x="90" y="196" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="46" font-weight="400" fill="#b4befe">check-endpoint.py</text>
+<text x="90" y="196" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="46" font-weight="400" fill="#b4befe">check-endpoint</text>
 <text x="596" y="196" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="22" font-weight="400" fill="#6c7086">live per-phase HTTP timing probe</text>
 <line x1="90" y1="226" x2="1190" y2="226" stroke="#313244" stroke-width="2"/>
 <text x="90" y="264" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="700" fill="#89b4fa">IP_ADDRESS</text>
@@ -51,6 +51,6 @@
 <text x="890" y="394" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
 <text x="995" y="394" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">-</text>
 <line x1="90" y1="418" x2="1190" y2="418" stroke="#313244" stroke-width="2"/>
-<text x="90" y="458" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#a6adc8">$ ./check-endpoint.py -c 10 --stats https://example.com</text>
+<text x="90" y="458" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="20" font-weight="400" fill="#a6adc8">$ ./check-endpoint -c 10 --stats https://example.com</text>
 <text x="90" y="596" font-family="SF Mono, Menlo, DejaVu Sans Mono, monospace" font-size="15" font-weight="400" fill="#6c7086">HTTP/1.1 · HTTP/2 · HTTP/3  ·  --stats  ·  CI assertions  ·  Prometheus exporter  ·  Catppuccin Mocha</text>
 </svg>

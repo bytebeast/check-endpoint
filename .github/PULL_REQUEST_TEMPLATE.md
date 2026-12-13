@@ -42,10 +42,10 @@ list.
 
 ## Do NOT hand-edit for this PR
 
-- [ ] `APP_VERSION` in `check-endpoint.py`
+- [ ] `APP_VERSION` in `check-endpoint`
 - [ ] `version` in `pyproject.toml`
-- [ ] `APP_VERSION` in `contrib/check-endpoint-exporter/check-endpoint.py`
-- [ ] `APP_VERSION` in `contrib/check-endpoint-cli/check-endpoint.py`
+- [ ] `APP_VERSION` in `contrib/check-endpoint-exporter/check-endpoint`
+- [ ] `APP_VERSION` in `contrib/check-endpoint-cli/check-endpoint`
 - [ ] The version badge in `README.md`
 - [ ] `appVersion` in `contrib/check-endpoint-exporter/helm/check-endpoint-exporter/Chart.yaml`
 - [ ] The image tag in `contrib/check-endpoint-exporter/kubernetes/deployment.yaml`
@@ -83,11 +83,11 @@ manual bump here will conflict with that PR.
 - [ ] Updated the `--help` epilog, `README.md` and `docs/` if a flag, column or
       output changed
 
-## contrib copies of check-endpoint.py
+## contrib copies of check-endpoint
 
-- [ ] N/A - this PR doesn't touch `check-endpoint.py`
-- [ ] I've copied `check-endpoint.py` over both contrib copies:
-      `cp check-endpoint.py contrib/check-endpoint-cli/ && cp check-endpoint.py contrib/check-endpoint-exporter/`
+- [ ] N/A - this PR doesn't touch `check-endpoint`
+- [ ] I've copied `check-endpoint` over both contrib copies:
+      `cp check-endpoint contrib/check-endpoint-cli/ && cp check-endpoint contrib/check-endpoint-exporter/`
 
 Both copies must stay byte-identical to the root script; the `sync-check`
 workflow and `test_contrib_copies_match_root_script` fail otherwise. Ruff skips

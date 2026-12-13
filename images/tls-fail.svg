@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
 <g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
 <text x="20.0" y="34" fill="#a6e3a1">$</text>
-<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py https://expired.badssl.com</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint https://expired.badssl.com</text>
 <text x="20.0" y="54" fill="#89b4fa" font-weight="bold">#   </text>
 <text x="53.6" y="54" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
 <text x="188.0" y="54" fill="#89b4fa" font-weight="bold">DNS         </text>

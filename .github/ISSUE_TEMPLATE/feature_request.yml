@@ -29,7 +29,7 @@ body:
       label: Proposed flag / column / output
       description: What you'd want to type, and what you'd expect to see.
       placeholder: |
-        ./check-endpoint.py --example-flag https://example.com
+        ./check-endpoint --example-flag https://example.com
 
         Adds an EXAMPLE column showing ...
     validations:
