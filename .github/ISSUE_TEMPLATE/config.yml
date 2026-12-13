@@ -1,0 +1,5 @@
+# location: .github/ISSUE_TEMPLATE/config.yml
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/bytebeast/check-endpoint/security/advisories/new
+    about: Please report security problems privately, not as a public issue. See SECURITY.md.

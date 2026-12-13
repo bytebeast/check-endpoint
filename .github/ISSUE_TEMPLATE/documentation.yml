@@ -1,6 +1,6 @@
 # location: .github/ISSUE_TEMPLATE/documentation.yml
 name: Documentation
-description: README, --help text, or in-code comments are missing, wrong, or unclear
+description: README, docs/, --help text, or in-code comments are missing, wrong, or unclear
 title: "[docs]: "
 labels: ["documentation"]
 body:
@@ -10,7 +10,11 @@ body:
       label: Where?
       options:
         - README.md
+        - "docs/ (the per-topic guides linked from the README)"
         - "--help output (the epilog in check-endpoint.py's argparse setup)"
+        - "contrib/ READMEs (CLI image, exporter, finding-bad-host)"
+        - "Project site (site/index.html)"
+        - CONTRIBUTING.md or SECURITY.md
         - Code comments
         - CHANGELOG.md
         - Something else
@@ -21,7 +25,7 @@ body:
     id: problem
     attributes:
       label: What's wrong or missing?
-      description: Quote the section if you can - README and --help cover a lot of ground (columns, markers, every flag, the "What Can It Find" diagnostics), so a pointer to the exact spot helps.
+      description: Quote the section if you can - README, docs/ and --help cover a lot of ground (columns, markers, every flag, the "What Can It Find" diagnostics), so a pointer to the exact spot helps.
     validations:
       required: true
 
