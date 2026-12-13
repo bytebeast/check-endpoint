@@ -10,8 +10,20 @@ docs/ is rewritten in the copy. docs/ itself is never touched, so it keeps
 rendering on GitHub.
 """
 
+import logging
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+log = logging.getLogger("build_site")
+
+REPO = Path(__file__).resolve().parent.parent
+CONFIG = REPO / "zensical.toml"
+BUILD = REPO / "_build"
+STAGE = BUILD / "src"  # zensical.toml docs_dir
+OUT = BUILD / "site"  # what pages.yml uploads; zensical.toml site_dir is OUT/docs
 
 GITHUB_BLOB = "https://github.com/bytebeast/check-endpoint/blob/main/"
 
@@ -91,3 +103,43 @@ def missing_anchors(site_dir: Path) -> list[str]:
                 rel = page.relative_to(root).as_posix()
                 broken.append(f"{rel}: {path}#{fragment}")
     return sorted(broken)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    shutil.rmtree(BUILD, ignore_errors=True)
+    STAGE.mkdir(parents=True)
+
+    pages = sorted(p.name for p in (REPO / "docs").glob("*.md"))
+    unlisted = missing_from_nav(pages, CONFIG.read_text(encoding="utf-8"))
+    if unlisted:
+        log.error("Not in zensical.toml nav: %s", ", ".join(unlisted))
+        return 1
+
+    for name in pages:
+        text = (REPO / "docs" / name).read_text(encoding="utf-8")
+        (STAGE / name).write_text(rewrite_doc(text), encoding="utf-8")
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    (STAGE / "index.md").write_text(rewrite_readme(readme), encoding="utf-8")
+    shutil.copytree(REPO / "images", STAGE / "images")
+    shutil.copy2(REPO / "site" / "docs.css", STAGE / "docs.css")
+    log.info("Staged %d pages and README in %s", len(pages), STAGE)
+
+    # Fixed argv; zensical comes from requirements-docs.txt on PATH.
+    subprocess.run(  # noqa: S603
+        ["zensical", "build", "--strict", "-f", str(CONFIG)],  # noqa: S607
+        cwd=REPO,
+        check=True,
+    )
+    shutil.copytree(REPO / "site", OUT, dirs_exist_ok=True)
+
+    broken = missing_anchors(OUT / "docs")
+    if broken:
+        log.error("Broken #anchor links:\n  %s", "\n  ".join(broken))
+        return 1
+    log.info("Site ready in %s", OUT)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
