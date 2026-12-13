@@ -106,6 +106,47 @@ not, which keeps binary payloads byte-for-byte. `command-statement.json` lists t
 recorded runs in `captured_runs` once the probe finishes; it is `null` if the probe
 was killed before then.
 
+The same run as above, as `2.json`:
+
+```json
+{
+  "run": 2,
+  "outcome": "ASSERTION-FAILED",
+  "marker": null,
+  "captured_at": "2026-08-12T14:23:06.417293Z",
+  "url": "https://example.com/health",
+  "ip": "93.184.216.34",
+  "local_port": 51874,
+  "http_code": 503,
+  "proto": "h2",
+  "bytes": 280,
+  "tls_verified": true,
+  "curl_errno": null,
+  "timings": {
+    "dns": 0.003902,
+    "tcp": 0.001908,
+    "tls": 0.040798,
+    "pretransfer": 0.001377,
+    "ttfb": 0.812004,
+    "download": 0.000427,
+    "total": 0.861624
+  },
+  "redirect_count": 0,
+  "redirect_time": 0.0,
+  "assertion_failures": [
+    "status 503 != 200",
+    "ttfb 812ms > 300ms"
+  ],
+  "cookies": null,
+  "status_line": "HTTP/2 503",
+  "response_headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"error\":\"upstream unavailable\"}",
+  "body_truncated": false
+}
+```
+
 ```bash
 ./check-endpoint -c 20 --capture-on all --capture-format json https://example.com
 jq -s 'map(select(.timings.ttfb > 0.3) | .run)' ce-capture/*/[0-9]*.json
