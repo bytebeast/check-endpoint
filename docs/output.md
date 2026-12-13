@@ -78,13 +78,14 @@ without it, the columns end at `PROTO` and the rest of the table is unaffected.
 | `<RECV-FAIL>` | Failed to receive the response mid-transfer       |
 | `<RDR-FAIL>`  | Too many redirects                                |
 | `<BAD-URL>`   | Malformed URL                                     |
-| `<AUTH-FAIL>` | Authentication denied                             |
-| `<DENIED>`    | Remote access denied                              |
+| `<AUTH-FAIL>` | Authentication denied. libcurl raises this for FTP-style logins and Kerberos/Negotiate auth, not HTTP; a 401/403 shows in `HTTP_CODE` instead |
+| `<DENIED>`    | Remote access denied. Not expected over HTTP(S) either; a 403 shows in `HTTP_CODE` |
 | `<ERR>`       | Any other libcurl error                           |
 
 Markers are printed at the phase where failure occurred. All subsequent columns
 for that row are left blank (`-`), and the next request (if `-c N > 1`) still
-runs.
+runs. What each marker typically means in the column it lands in is under
+[Failure markers](what-can-it-find.md#failure-markers).
 
 ![check-endpoint showing <DNS-FAIL>, <CONN-FAIL> and <TO> markers](../images/failure-markers.png)
 
