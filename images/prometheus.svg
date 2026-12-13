@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="922" height="420" viewBox="0 0 922 420">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py --prometheus --prometheus-port 9109 https://www.cloudflare.com &amp;</text>
+<text x="20.0" y="74" fill="#a6e3a1">$</text>
+<text x="28.4" y="74" fill="#cdd6f4"> curl -s localhost:9109/metrics | grep -v &#x27;^#&#x27;</text>
+<text x="20.0" y="94" fill="#cdd6f4">check_endpoint_up{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 1</text>
+<text x="20.0" y="114" fill="#cdd6f4">check_endpoint_scrape_probes{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 1</text>
+<text x="20.0" y="134" fill="#cdd6f4">check_endpoint_scrape_probe_failures{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0</text>
+<text x="20.0" y="154" fill="#cdd6f4">check_endpoint_requests_total{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 1</text>
+<text x="20.0" y="174" fill="#cdd6f4">check_endpoint_failures_total{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0</text>
+<text x="20.0" y="194" fill="#cdd6f4">check_endpoint_tls_verification_disabled{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0</text>
+<text x="20.0" y="214" fill="#cdd6f4">check_endpoint_http_response_code{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 200</text>
+<text x="20.0" y="234" fill="#cdd6f4">check_endpoint_dns_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.002049</text>
+<text x="20.0" y="254" fill="#cdd6f4">check_endpoint_tcp_connect_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.017607</text>
+<text x="20.0" y="274" fill="#cdd6f4">check_endpoint_tls_handshake_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.028801</text>
+<text x="20.0" y="294" fill="#cdd6f4">check_endpoint_pretransfer_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.000085</text>
+<text x="20.0" y="314" fill="#cdd6f4">check_endpoint_first_byte_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.190240</text>
+<text x="20.0" y="334" fill="#cdd6f4">check_endpoint_body_download_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.159364</text>
+<text x="20.0" y="354" fill="#cdd6f4">check_endpoint_total_seconds{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 0.398146</text>
+<text x="20.0" y="374" fill="#cdd6f4">check_endpoint_response_bytes{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 1359919</text>
+<text x="20.0" y="394" fill="#cdd6f4">check_endpoint_tls_expiry_days{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 57</text>
+</g>
+</svg>

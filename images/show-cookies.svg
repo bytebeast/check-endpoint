@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2896" height="300" viewBox="0 0 2896 300">
+<rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
+<g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
+<text x="20.0" y="34" fill="#a6e3a1">$</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py -c 2 --show-cookies https://www.google.com</text>
+<text x="20.0" y="54" fill="#89b4fa" font-weight="bold">#   </text>
+<text x="53.6" y="54" fill="#89b4fa" font-weight="bold">IP_ADDRESS      </text>
+<text x="188.0" y="54" fill="#89b4fa" font-weight="bold">DNS         </text>
+<text x="288.8" y="54" fill="#89b4fa" font-weight="bold">TCP_CONNECT  </text>
+<text x="398.0" y="54" fill="#89b4fa" font-weight="bold">TLS_HANDSHAKE  </text>
+<text x="524.0" y="54" fill="#89b4fa" font-weight="bold">PRE-TRANSFER  </text>
+<text x="641.6" y="54" fill="#89b4fa" font-weight="bold">1ST_BYTE    </text>
+<text x="742.4" y="54" fill="#89b4fa" font-weight="bold">REDIRECT     </text>
+<text x="851.6" y="54" fill="#89b4fa" font-weight="bold">BODY_DL     </text>
+<text x="952.4" y="54" fill="#89b4fa" font-weight="bold">TOTAL_TIME  </text>
+<text x="1053.2" y="54" fill="#89b4fa" font-weight="bold">HTTP_CODE  </text>
+<text x="1145.6" y="54" fill="#89b4fa" font-weight="bold">TOTAL_BYTES  </text>
+<text x="1254.8" y="54" fill="#89b4fa" font-weight="bold">PROTO  </text>
+<text x="20.0" y="74" fill="#6c7086">1   </text>
+<text x="53.6" y="74" fill="#b4befe">142.251.151.119 </text>
+<text x="188.0" y="74" fill="#6c7086">&lt;1ms        </text>
+<text x="288.8" y="74" fill="#94e2d5">19</text>
+<text x="305.6" y="74" fill="#89dceb">ms</text>
+<text x="398.0" y="74" fill="#94e2d5">37</text>
+<text x="414.8" y="74" fill="#89dceb">ms</text>
+<text x="524.0" y="74" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="74" fill="#94e2d5">68</text>
+<text x="658.4" y="74" fill="#89dceb">ms</text>
+<text x="742.4" y="74" fill="#6c7086">n/a          </text>
+<text x="851.6" y="74" fill="#94e2d5">48</text>
+<text x="868.4" y="74" fill="#89dceb">ms</text>
+<text x="952.4" y="74" fill="#f9e2af">174</text>
+<text x="977.6" y="74" fill="#fab387">ms</text>
+<text x="1053.2" y="74" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="74" fill="#f9e2af">87.6KB       </text>
+<text x="1254.8" y="74" fill="#94e2d5">h2     </text>
+<text x="20.0" y="94" fill="#6c7086">2   </text>
+<text x="53.6" y="94" fill="#b4befe">142.251.151.119 </text>
+<text x="188.0" y="94" fill="#89dceb">1</text>
+<text x="196.4" y="94" fill="#94e2d5">ms</text>
+<text x="288.8" y="94" fill="#94e2d5">18</text>
+<text x="305.6" y="94" fill="#89dceb">ms</text>
+<text x="398.0" y="94" fill="#94e2d5">45</text>
+<text x="414.8" y="94" fill="#89dceb">ms</text>
+<text x="524.0" y="94" fill="#6c7086">&lt;1ms          </text>
+<text x="641.6" y="94" fill="#94e2d5">82</text>
+<text x="658.4" y="94" fill="#89dceb">ms</text>
+<text x="742.4" y="94" fill="#6c7086">n/a          </text>
+<text x="851.6" y="94" fill="#94e2d5">41</text>
+<text x="868.4" y="94" fill="#89dceb">ms</text>
+<text x="952.4" y="94" fill="#f9e2af">187</text>
+<text x="977.6" y="94" fill="#fab387">ms</text>
+<text x="1053.2" y="94" fill="#a6e3a1">200        </text>
+<text x="1145.6" y="94" fill="#f9e2af">87.6KB       </text>
+<text x="1254.8" y="94" fill="#94e2d5">h2     </text>
+<text x="20.0" y="134" fill="#89b4fa" font-weight="bold">COOKIES</text>
+<text x="20.0" y="154" fill="#b4befe">  AEC=</text>
+<text x="70.4" y="154" fill="#cdd6f4">Aaa9EJp4USt93Ti6b7dPHW8ZsfMqNz5nXQ5bxK-gh5hEROih_cbu0PIXuso</text>
+<text x="20.0" y="174" fill="#89b4fa">    domain/path:</text>
+<text x="162.8" y="174" fill="#a6adc8">.google.com/</text>
+<text x="263.6" y="174" fill="#6c7086">   [secure, httponly, includes subdomains]</text>
+<text x="20.0" y="194" fill="#89b4fa">    expires:</text>
+<text x="129.2" y="194" fill="#a6e3a1">2027-06-11 00:36:26 UTC  (180 days left)</text>
+<text x="20.0" y="214" fill="#b4befe">  NID=</text>
+<text x="70.4" y="214" fill="#cdd6f4">CvcBCAESqQEBktb8TxS_QciaEWA48J_ixyMFV_-Mx1jI91xMvlCKH4c8sclrP9vf3h8wD8OWlKNhT86tbdgZnUZqhictlWQfx55rswdh8VkWyAUJ1c8h-wRpltZYSDr862QdkQNnjIUKgsm2jhNeUlEAFNyWoKX2nrm3L0afQZ_dO7_7qB-gHXqSlNllde6pVZ32f4ENe93FCkBP3FBsh3MQ-ZYjf-gyBuB9zK5mOeDJKAEyRQFG1o4fNEf3kwUdVmIA5gDDmjTiC8Hu4N1uGpxcPjJHkP0opTLkQOaE6C_RB034jDWjF8irDdP_yWidrgTCs8dUDhvGCg</text>
+<text x="20.0" y="234" fill="#89b4fa">    domain/path:</text>
+<text x="162.8" y="234" fill="#a6adc8">.google.com/</text>
+<text x="263.6" y="234" fill="#6c7086">   [httponly, includes subdomains]</text>
+<text x="20.0" y="254" fill="#89b4fa">    expires:</text>
+<text x="129.2" y="254" fill="#a6e3a1">2027-06-14 00:36:26 UTC  (183 days left)</text>
+<text x="20.0" y="274" fill="#cdd6f4">note: the server advertises HTTP/3 (alt-svc: h3=&quot;:443&quot;; ma=2592000,h3-29=&quot;:443&quot;; ma=2592000); add --http3-only to measure it</text>
+</g>
+</svg>
