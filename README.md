@@ -121,7 +121,7 @@ breached, `2` bad arguments, `3` a request got no HTTP response.
 For more on assertions, body checks and exit codes, see
 [Assertions and exit codes](docs/assertions.md).
 
-**Every flag, grouped by topic: [Options](docs/options.md).**
+**Every flag, grouped by topic: [Command Line Options](docs/options.md).**
 
 ---
 
