@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.8.2 (2026-12-13)
+
+### Bug Fixes
+
+- **help**: stop claiming a 401/403 produces <AUTH-FAIL>
+
+### Documentation
+
+- split README into docs/ pages with per-feature screenshots
+- **what-can-it-find**: explain each failure marker by column
+
 ## v3.8.1 (2026-12-12)
 
 ### Bug Fixes
