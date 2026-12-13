@@ -145,7 +145,7 @@
 
   .diagram { display: block; width: 100%; max-width: 1000px; height: auto; margin: 0 auto; }
 
-  .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 14px; }
   .run { border-radius: 12px; border: 1px solid var(--surface0); background: var(--mantle); overflow: hidden; }
   .run h3 {
     display: flex; justify-content: space-between; align-items: center;
@@ -253,8 +253,11 @@
   <section id="install">
     <div class="eyebrow">Install</div>
     <h2>Run it anywhere.</h2>
-    <p class="intro">A single Python script on top of pycurl. Or skip the build and use the image.</p>
+    <p class="intro">A single Python script on top of pycurl. Install it with Homebrew or pip, or skip the build and use the image.</p>
     <div class="runs">
+      <div class="run"><h3>homebrew<button type="button">copy</button></h3><pre><span class="c"># macOS or Linux, with HTTP/3</span>
+brew install bytebeast/check-endpoint/check-endpoint
+check-endpoint -c 10 --stats https://example.com</pre></div>
       <div class="run"><h3>local<button type="button">copy</button></h3><pre><span class="c"># prebuilt pycurl wheel on Python 3.10+</span>
 git clone https://github.com/bytebeast/check-endpoint.git
 cd check-endpoint
