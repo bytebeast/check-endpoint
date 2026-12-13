@@ -112,7 +112,11 @@ def main() -> int:
     shutil.rmtree(BUILD, ignore_errors=True)
     STAGE.mkdir(parents=True)
 
-    pages = sorted(p.name for p in (REPO / "docs").glob("*.md"))
+    # docs/README.md only points GitHub folder browsers at the site; the root
+    # README is the site's index.md.
+    pages = sorted(
+        p.name for p in (REPO / "docs").glob("*.md") if p.name != "README.md"
+    )
     unlisted = missing_from_nav(pages, CONFIG.read_text(encoding="utf-8"))
     if unlisted:
         log.error("Not in zensical.toml nav: %s", ", ".join(unlisted))
