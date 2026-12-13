@@ -385,8 +385,8 @@ def test_success_row(servers):
 
 def test_tls_info_shows_negotiated_parameters(servers):
     r = run_cli("-k", "--tls-info", servers["tls_bad_cert"], env={"NO_COLOR": "1"})
-    tls = next(ln for ln in r.stdout.splitlines() if ln.startswith("  tls:"))
-    assert "TLSv1." in tls, tls
+    tls = next((ln for ln in r.stdout.splitlines() if ln.startswith("  tls:")), "")
+    assert "TLSv1." in tls, r.stdout
 
 
 # ------------------------------------------------------------- alt-svc hint
@@ -880,6 +880,7 @@ def _tty_run(*args, env=None):
     return out.decode("utf-8", "replace")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="pty is POSIX-only")
 def test_color_on_a_terminal_and_off_with_flag_or_env(servers):
     assert "\x1b[" in _tty_run(servers["ok"])
     assert "\x1b[" not in _tty_run(servers["ok"], "--no-color")
