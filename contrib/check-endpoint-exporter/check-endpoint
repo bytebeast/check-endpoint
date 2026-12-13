@@ -192,6 +192,12 @@ def _col(s: str) -> str:
     return s if USE_COLOR else ""
 
 
+def _ecol(s: str) -> str:
+    """_col for text written to stderr. Also needs stderr to be a terminal,
+    or `2>log` with stdout on a terminal fills the log with escape codes."""
+    return s if USE_COLOR and sys.stderr.isatty() else ""
+
+
 def _row_color(run_num: int) -> str:
     return _col(C_ROW_ODD if run_num % 2 == 1 else C_ROW_EVEN)
 
@@ -1503,10 +1509,19 @@ def _alt_svc_note(advertised):
     """The stderr note for a run that used h1/h2 against a server advertising
     h3. Only suggests --http3-only when this libcurl can do it: PyPI's pycurl
     wheel, and so the CLI image, has no HTTP/3, and there the flag exits 2."""
-    head = f"note: the server advertises HTTP/3 (alt-svc: {advertised}); "
+    label, text, dim, flag, end = (
+        _ecol(c) for c in (_BLUE, _SUBTEXT0, _OVERLAY0, C_H2, RESET)
+    )
+    head = (
+        f"{label}note:{end} {text}the server advertises HTTP/3 "
+        f"{dim}(alt-svc: {advertised}){text}; "
+    )
     if _HAS_HTTP3:
-        return head + "add --http3-only to measure it\n"
-    return head + "this libcurl has no HTTP/3, so --http3-only cannot measure it here\n"
+        return head + f"add {flag}--http3-only{text} to measure it{end}\n"
+    return (
+        head + f"this libcurl has no HTTP/3, so {flag}--http3-only{text} "
+        f"cannot measure it here{end}\n"
+    )
 
 
 def resolve_data_arg(raw):
@@ -5049,7 +5064,7 @@ NOTE ON -p/-P (IP pinning)
         None,
     )
     if advertised and args.url.lower().startswith("https://"):
-        sys.stderr.write(_alt_svc_note(advertised))
+        sys.stderr.write("\n" + _alt_svc_note(advertised))
 
     # Before the exit below, so the capture index is finalised and the path is
     # reported even on a failing run - which is exactly the run you captured.

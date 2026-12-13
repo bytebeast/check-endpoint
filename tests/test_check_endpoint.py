@@ -397,6 +397,33 @@ def test_alt_svc_h3_hint_when_https_ran_without_http3(servers):
     assert r.returncode == 0, r.stderr
     assert 'advertises HTTP/3 (alt-svc: h3=":443"; ma=86400)' in r.stderr
     assert "--http3-only" in r.stderr
+    # A blank line sets it off from what came before (here, the -k warning);
+    # stderr is a pipe, so plain.
+    assert "\n\nnote: " in r.stderr, r.stderr
+    assert "\033[" not in r.stderr
+
+
+class _TtyStderr(io.StringIO):
+    def isatty(self):
+        return True
+
+
+@pytest.mark.parametrize("stderr_tty", [True, False])
+def test_alt_svc_note_colour_follows_stderr_tty(monkeypatch, stderr_tty):
+    monkeypatch.setattr(ce, "USE_COLOR", True)
+    monkeypatch.setattr(ce.sys, "stderr", _TtyStderr() if stderr_tty else io.StringIO())
+    monkeypatch.setattr(ce, "_HAS_HTTP3", True)
+    note = ce._alt_svc_note('h3=":443"')
+    plain = re.sub(r"\033\[[0-9;]*m", "", note)
+    assert plain == 'note: the server advertises HTTP/3 (alt-svc: h3=":443"); ' + (
+        "add --http3-only to measure it\n"
+    )
+    if stderr_tty:
+        assert ce._TEAL + "--http3-only" in note
+        assert note.endswith(ce.RESET + "\n")
+    else:
+        # stdout on a terminal but stderr to a file (2>log): no escape codes
+        assert note == plain
 
 
 @pytest.mark.parametrize(
