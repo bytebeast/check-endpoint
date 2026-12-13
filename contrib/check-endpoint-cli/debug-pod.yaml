@@ -69,7 +69,7 @@ spec:
     - name: check-endpoint
       # The major tag moves with every 3.x release, so this never goes stale
       # the way a pinned patch version would.
-      image: ghcr.io/bytebeast/check-endpoint:3
+      image: ghcr.io/bytebeast/check-endpoint:4
       imagePullPolicy: Always
 
       # Keep the pod alive so you can exec in repeatedly. The image's entrypoint
