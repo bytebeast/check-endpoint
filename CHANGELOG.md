@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.9.0 (2026-12-13)
+
+### Features
+
+- **capture**: add --capture-format json
+
+### Documentation
+
+- add security policy and contributing guide
+- **readme**: add OpenSSF Best Practices badge
+- **readme**: add test badge, drop stars and status badges
+- **site**: mention JSON in the output capture card
+
+<!-- also in this release: chore -->
+
 ## v3.8.2 (2026-12-13)
 
 ### Bug Fixes

@@ -52,7 +52,7 @@ body:
     attributes:
       label: check-endpoint version
       description: "grep APP_VERSION check-endpoint.py, or the image tag if you ran a container"
-      placeholder: "3.8.2"
+      placeholder: "3.9.0"
     validations:
       required: true
 
