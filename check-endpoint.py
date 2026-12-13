@@ -21,6 +21,8 @@ Linux users may need:                        apt install libcurl4-openssl-dev
 """
 
 import argparse
+import base64
+import json
 import math
 import os
 import re
@@ -1330,7 +1332,7 @@ def run_once(
         # Parsing a chain that nothing goes on to print is a few dict
         # builds, all of it after every timer has been read.
         "cert": extract_cert_info(curl, tls_params[0]),
-        # Carried into --json / --prometheus so a run made without certificate
+        # Carried into captures and --prometheus so a run made without certificate
         # verification is never mistaken for a clean one. With -k the whole
         # <TLS-FAIL> family (E_PEER_FAILED_VERIFICATION, E_SSL_CACERT,
         # E_SSL_CERTPROBLEM) can no longer fire, so a table from a broken
@@ -1611,7 +1613,7 @@ def compute_phase_deltas(curl, quic=False, reused=False):
             continue
         raw = RAW_TIME_GETTERS[key](curl)
         # _phase_reached rejects the timers libcurl fills in when a transfer
-        # fails, so --json and --prometheus never report a first byte for a
+        # fails, so captures and --prometheus never report a first byte for a
         # connection that was refused.
         if not raw or raw <= 0 or not _phase_reached(curl, key, reused):
             out[key] = None
@@ -2753,6 +2755,8 @@ def serve_prometheus(bind, port, url, probe_fn, reuse=False):
 
 CAPTURE_MODES = ("never", "all", "failed", "assert", "error")
 
+CAPTURE_FORMATS = ("out", "json")
+
 CAPTURE_BODY_LIMIT_DEFAULT = 256 * 1024  # 256 KiB
 
 # Argument values that get redacted in command-statement.out. This file is
@@ -2873,6 +2877,8 @@ class CaptureWriter:
         {YYYYMMDDHHMMSS}-{pid}/command-statement.out
         {YYYYMMDDHHMMSS}-{pid}/{run}.out
 
+    With fmt="json" both files are .json instead.
+
     The timestamp is when the command was kicked off, not when each file was
     written, so every file from one invocation lands together. Run files are
     named for the run number exactly as it appears in the table's # column,
@@ -2890,6 +2896,7 @@ class CaptureWriter:
         want_body=True,
         redact=True,
         count=1,
+        fmt="out",
     ):
         self.mode = mode or "never"
         self.base_dir = base_dir
@@ -2900,6 +2907,7 @@ class CaptureWriter:
         self.want_body = want_body
         self.redact = redact
         self.count = count
+        self.fmt = fmt
         self.dir = None
         self.written = []
 
@@ -2918,7 +2926,43 @@ class CaptureWriter:
         stamp = self.started.strftime("%Y%m%d%H%M%S")
         self.dir = os.path.join(self.base_dir, f"{stamp}-{os.getpid()}")
         os.makedirs(self.dir, exist_ok=True)
-        self._write_command_statement()
+        if self.fmt == "json":
+            self._write_session_json()
+        else:
+            self._write_command_statement()
+
+    def _write_session_json(self, captured_runs=None):
+        try:
+            libcurl_ver = pycurl.version
+        except Exception:
+            libcurl_ver = "unknown"
+        data = {
+            "started_local": self.started.isoformat(),
+            "started_utc": self.started.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "pid": os.getpid(),
+            "host": socket.gethostname(),
+            "cwd": os.getcwd(),
+            "capture_dir": os.path.abspath(self.dir),
+            "capture_on": self.mode,
+            "capture_format": self.fmt,
+            "capture_body": self.want_body,
+            "capture_body_limit": self.body_limit if self.want_body else None,
+            "url": self.url,
+            "runs_requested": self.count,
+            "version": APP_VERSION,
+            "python": ".".join(str(v) for v in sys.version_info[:3]),
+            "libcurl": libcurl_ver,
+            "command": build_command_statement(self.argv, redact=self.redact),
+            "command_redacted": self.redact,
+            # null until close() rewrites the file, so a session that died
+            # mid-run is not mistaken for one where no run matched.
+            "captured_runs": captured_runs,
+        }
+        with open(
+            os.path.join(self.dir, "command-statement.json"), "w", encoding="utf-8"
+        ) as fh:
+            json.dump(data, fh, indent=2)
+            fh.write("\n")
 
     def _write_command_statement(self):
         try:
@@ -2987,16 +3031,20 @@ class CaptureWriter:
         return False
 
     def write_run(self, res):
-        """Write one {run}.out. Called only after run_once() has returned, so
-        every timing in res is already a frozen number - see the LATENCY
-        SAFETY note at the top of this section."""
+        """Write one {run}.out (or .json). Called only after run_once() has
+        returned, so every timing in res is already a frozen number - see the
+        LATENCY SAFETY note at the top of this section."""
         if self.dir is None:
             return
-        path = os.path.join(self.dir, f"{res['run']}.out")
+        path = os.path.join(self.dir, f"{res['run']}.{self.fmt}")
         try:
             with open(path, "wb") as fh:
-                fh.write(self._render_meta(res).encode("utf-8"))
-                self._write_body(fh, res)
+                if self.fmt == "json":
+                    text = json.dumps(self._render_json(res), indent=2) + "\n"
+                    fh.write(text.encode("utf-8"))
+                else:
+                    fh.write(self._render_meta(res).encode("utf-8"))
+                    self._write_body(fh, res)
         except OSError as exc:
             sys.stderr.write(f"warning: could not write capture {path}: {exc}\n")
             return
@@ -3128,6 +3176,78 @@ class CaptureWriter:
         out.append("")
         return "\n".join(out)
 
+    def _render_json(self, res):
+        if res.get("failed"):
+            outcome = "REQUEST-FAILED"
+        elif res.get("_assert_fails"):
+            outcome = "ASSERTION-FAILED"
+        else:
+            outcome = "OK"
+
+        phases = res.get("phases") or {}
+        headers = dict(res.get("headers") or {})
+        data = {
+            "run": res["run"],
+            "outcome": outcome,
+            "marker": (res.get("marker") or "<ERR>") if res.get("failed") else None,
+            "captured_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "url": self.url,
+            "ip": res.get("ip"),
+            "local_port": res.get("local_port"),
+            "http_code": res.get("code"),
+            "proto": res.get("proto"),
+            "bytes": res.get("bytes"),
+            "tls_verified": not res.get("insecure"),
+            "curl_errno": res.get("errno"),
+            # Seconds at libcurl's microsecond resolution, which also drops
+            # float noise from the phase subtraction; null where the phase
+            # never completed.
+            "timings": {
+                k: None if phases[k] is None else round(phases[k], 6)
+                for k in (
+                    "dns",
+                    "tcp",
+                    "tls",
+                    "pretransfer",
+                    "upload",
+                    "ttfb",
+                    "download",
+                    "total",
+                )
+                if k in phases
+            },
+            "redirect_count": res.get("redirect_count") or 0,
+            "redirect_time": res.get("redirect_time") or 0.0,
+            # null when no --expect-* flag was set, [] when all passed.
+            "assertion_failures": res.get("_assert_fails"),
+            "cookies": res.get("cookies"),
+            "status_line": headers.pop("_status_line", None),
+            "response_headers": headers,
+        }
+        if res.get("chunks") is not None:
+            data["stream"] = {
+                "chunks": res["chunks"],
+                "avg_gap": res.get("avggap"),
+                "max_gap": res.get("maxgap"),
+            }
+
+        # JSON has no bytes type: text when it is valid UTF-8 so jq can read
+        # it, base64 otherwise so binary bodies stay byte-identical.
+        body = res.get("body") if self.want_body else None
+        truncated = False
+        if body is None:
+            data["body"] = None
+        else:
+            shown = body[: self.body_limit]
+            total = res.get("bytes")
+            truncated = total is not None and total > len(shown)
+            try:
+                data["body"] = shown.decode("utf-8")
+            except UnicodeDecodeError:
+                data["body_base64"] = base64.b64encode(shown).decode("ascii")
+        data["body_truncated"] = truncated
+        return data
+
     def _write_body(self, fh, res):
         """Body goes to disk as raw bytes, not decoded text, so a capture is
         byte-identical to what came off the wire - binary payloads, odd
@@ -3146,16 +3266,21 @@ class CaptureWriter:
         if not self.active or self.dir is None:
             return
         try:
-            with open(
-                os.path.join(self.dir, "command-statement.out"), "a", encoding="utf-8"
-            ) as fh:
-                fh.write("\n# captured runs\n\n")
-                fh.write(
-                    ", ".join(str(r) for r in self.written)
-                    if self.written
-                    else f"(none - no run matched --capture-on {self.mode})"
-                )
-                fh.write("\n")
+            if self.fmt == "json":
+                self._write_session_json(captured_runs=self.written)
+            else:
+                with open(
+                    os.path.join(self.dir, "command-statement.out"),
+                    "a",
+                    encoding="utf-8",
+                ) as fh:
+                    fh.write("\n# captured runs\n\n")
+                    fh.write(
+                        ", ".join(str(r) for r in self.written)
+                        if self.written
+                        else f"(none - no run matched --capture-on {self.mode})"
+                    )
+                    fh.write("\n")
         except OSError:
             pass
         n = len(self.written)
@@ -3927,9 +4052,14 @@ ANALYSIS, CHECKS, AND EXPORT
     every phase timing (human units and raw seconds), status, IP, protocol,
     assertion results, response headers, and the response body as raw bytes.
 
+    --capture-format json writes command-statement.json and {{run}}.json
+    instead, for jq or a script. Timings are raw seconds, and the body is a
+    UTF-8 string, or body_base64 when it is not valid UTF-8.
+
     Other flags:
       --capture-dir DIR        where to put the capture directory
                                (default: ./ce-capture)
+      --capture-format FMT     out (default) or json
       --capture-body-limit SZ  max body bytes per run (default: 256.0KB;
                                accepts 512, 256K, 1M, 2MB)
       --capture-no-body        record timings/status/headers but no body
@@ -4399,6 +4529,16 @@ NOTE ON -p/-P (IP pinning)
         "./ce-capture). Each invocation creates DIR/{YYYYMMDDHHMMSS}-{pid}/",
     )
     capture_group.add_argument(
+        "--capture-format",
+        dest="capture_format",
+        default="out",
+        choices=CAPTURE_FORMATS,
+        metavar="FMT",
+        help="file format for captured runs: out (default, plain text with the "
+        "raw body) or json (one JSON object per run, body as UTF-8 text or "
+        "body_base64 when it is binary)",
+    )
+    capture_group.add_argument(
         "--capture-body-limit",
         dest="capture_body_limit",
         default=None,
@@ -4718,6 +4858,7 @@ NOTE ON -p/-P (IP pinning)
         want_body=not args.capture_no_body,
         redact=not args.capture_secrets,
         count=args.count,
+        fmt=args.capture_format,
     )
     try:
         capture.open()
