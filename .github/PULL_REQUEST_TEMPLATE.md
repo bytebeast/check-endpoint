@@ -49,6 +49,8 @@ list.
 - [ ] The version badge in `README.md`
 - [ ] `appVersion` in `contrib/check-endpoint-exporter/helm/check-endpoint-exporter/Chart.yaml`
 - [ ] The image tag in `contrib/check-endpoint-exporter/kubernetes/deployment.yaml`
+- [ ] The version pill in `site/index.html`
+- [ ] The version placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`
 - [ ] `CHANGELOG.md`
 
 These are written automatically by the `chore(release):` PR the release workflow
@@ -57,6 +59,8 @@ manual bump here will conflict with that PR.
 
 ## Testing
 
+- [ ] Added or updated tests in `tests/` (a bug fix includes a test that fails
+      without it)
 - [ ] Ran against at least one real endpoint and checked the table renders
       correctly, columns aligned, colors sane
 - [ ] If this touches the live-printing/column/pointer logic (`run_once`,
@@ -70,11 +74,14 @@ manual bump here will conflict with that PR.
       `main()`)
 - [ ] Checked output with color both on (TTY) and off (piped, e.g. `... | cat`),
       if this touches any `_col(...)`/`write_cell`/`_colorize_*` code
-- [ ] `pytest` passes
+- [ ] `python3 -m pytest` passes
 - [ ] `ruff check .` and `ruff format --check .` pass (see `pyproject.toml` for
       the configured rule set -
       `select = ["E4","E7","E9","F","W","I","UP","B","S"]`, line length 88,
       double quotes)
+- [ ] Still runs on Python 3.9, and no new dependencies beyond `pycurl`
+- [ ] Updated the `--help` epilog, `README.md` and `docs/` if a flag, column or
+      output changed
 
 ## contrib copies of check-endpoint.py
 

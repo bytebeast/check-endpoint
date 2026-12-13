@@ -80,6 +80,10 @@ VERSION_FILES = [
         "site/index.html",
         re.compile(r'<div class="pill"><b>v(?P<version>[0-9]+\.[0-9]+\.[0-9]+)</b>'),
     ),
+    (
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        re.compile(r'(?m)^\s+placeholder:\s*"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"$'),
+    ),
 ]
 
 CHANGELOG = "CHANGELOG.md"

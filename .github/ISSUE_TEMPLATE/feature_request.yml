@@ -42,10 +42,12 @@ body:
       options:
         - New CLI flag
         - New table column (always shown)
-        - New table column (opt-in, like -S's CHUNKS/AVG GAP/MAX GAP)
-        - New end-of-run summary block (like --stats/--tls-info/--show-headers)
+        - New table column (opt-in, like -S's CHUNKS/AVG_GAP/MAX_GAP)
+        - New end-of-run summary block (like --stats/--tls-info/--show-headers/--server-hints)
         - New failure marker
         - New assertion (like --max-ttfb)
+        - New Prometheus exporter metric (--prometheus)
+        - Container image, Helm chart or Kubernetes manifests (contrib/)
         - Something else (explain in additional context)
     validations:
       required: true
@@ -54,7 +56,7 @@ body:
     id: existing
     attributes:
       label: Closest existing column/flag
-      description: Optional, but helps - e.g. "closest to how -S adds CHUNKS/AVG GAP/MAX GAP conditionally in main()", or "closest to the REDIRECT column's n/a-vs-blank handling".
+      description: Optional, but helps - e.g. "closest to how -S adds CHUNKS/AVG_GAP/MAX_GAP conditionally in main()", or "closest to the REDIRECT column's n/a-vs-dash handling".
 
   - type: dropdown
     id: pr
