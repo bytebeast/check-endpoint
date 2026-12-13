@@ -15,13 +15,13 @@ stalls mid-transfer. What each column can point at is under
 
 ```bash
 # Test an SSE / chunked-streaming endpoint and see per-chunk cadence
-./check-endpoint.py -c 10 -S -H "Accept: text/event-stream" https://example.com/stream
+./check-endpoint -c 10 -S -H "Accept: text/event-stream" https://example.com/stream
 
 # Streaming cadence as a distribution: p50/p95/p99 over every inter-chunk gap
-./check-endpoint.py -S --stats https://example.com/v1/events
+./check-endpoint -S --stats https://example.com/v1/events
 
 # Stream mode against a real chat-completion endpoint (auth + POST body)
-./check-endpoint.py -X POST -d '{"stream": true, "prompt": "hi"}' \
+./check-endpoint -X POST -d '{"stream": true, "prompt": "hi"}' \
     -H "Content-Type: application/json" -H "Authorization: Bearer xyz123" \
     -S https://api.example.com/v1/chat
 ```

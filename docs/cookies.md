@@ -32,24 +32,24 @@ session-affinity behavior across a sequence of requests instead of just one.
 
 ```bash
 # send a literal cookie
-./check-endpoint.py -b "session=abc123" https://example.com
+./check-endpoint -b "session=abc123" https://example.com
 
 # round-trip a session: load a jar, reuse it for 5 requests, save it back
-./check-endpoint.py -b cookies.txt -j cookies.txt -c 5 https://example.com
+./check-endpoint -b cookies.txt -j cookies.txt -c 5 https://example.com
 
 # confirm a login endpoint sets a session cookie that carries into request 2
-./check-endpoint.py -c 2 -X POST -d '{"user":"me","pass":"x"}' \
+./check-endpoint -c 2 -X POST -d '{"user":"me","pass":"x"}' \
     -H "Content-Type: application/json" -b cookies.txt -j cookies.txt \
     --show-cookies https://example.com/login
 
 # Send cookies read from a Netscape-format jar file
-./check-endpoint.py -b cookies.txt https://example.com
+./check-endpoint -b cookies.txt https://example.com
 
 # Save whatever cookies the server sets to a jar file (curl's -c, renamed -j here)
-./check-endpoint.py -j cookies.txt https://example.com
+./check-endpoint -j cookies.txt https://example.com
 
 # See exactly what cookies were sent/received across all -c N runs
-./check-endpoint.py -c 5 --show-cookies https://example.com
+./check-endpoint -c 5 --show-cookies https://example.com
 ```
 
 ![check-endpoint -c 2 --show-cookies](../images/show-cookies.png)

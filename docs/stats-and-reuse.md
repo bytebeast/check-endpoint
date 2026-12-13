@@ -11,7 +11,7 @@ p99 get useful once you have roughly 20+ runs.
 
 ```bash
 # Percentile summary across 20 runs
-./check-endpoint.py -c 20 --stats https://example.com
+./check-endpoint -c 20 --stats https://example.com
 ```
 
 ![check-endpoint -c 20 --stats](../images/stats.png)
@@ -31,7 +31,7 @@ a browser or a pooled HTTP client sees after its first request.
 
 ```bash
 # Cold vs warm: run 1 opens the connection, runs 2-10 reuse it
-./check-endpoint.py -c 10 --reuse --stats https://example.com
+./check-endpoint -c 10 --reuse --stats https://example.com
 ```
 
 ![check-endpoint -c 5 --reuse --stats](../images/reuse.png)

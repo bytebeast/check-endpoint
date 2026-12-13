@@ -3,12 +3,12 @@
 [Back to README](../README.md)
 
 Every flag, grouped by topic. Each heading links to the page that covers
-those flags in full, with examples and screenshots. `./check-endpoint.py --help`
+those flags in full, with examples and screenshots. `./check-endpoint --help`
 prints the same reference plus longer notes.
 
 ```
-./check-endpoint.py <url>
-./check-endpoint.py [options] <url>
+./check-endpoint <url>
+./check-endpoint [options] <url>
 ```
 
 ## [Requests](requests.md)

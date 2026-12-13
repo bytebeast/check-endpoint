@@ -1,6 +1,6 @@
 # check-endpoint-exporter
 
-Run [`check-endpoint.py`](../../check-endpoint.py) as a Prometheus exporter.
+Run [`check-endpoint`](../../check-endpoint) as a Prometheus exporter.
 
 The core script is a CLI tool. Its `--prometheus` flag turns it into a small
 pull-based exporter: it serves metrics over HTTP and **re-probes the target on
@@ -20,7 +20,7 @@ contrib/check-endpoint-exporter/
 ├── Dockerfile                # image (pycurl wheel with bundled libcurl, non-root)
 ├── .dockerignore
 ├── docker-compose.yml        # local test
-├── check-endpoint.py         # copy of the script, so this dir builds standalone
+├── check-endpoint            # copy of the script, so this dir builds standalone
 ├── kubernetes/               # plain manifests (no Helm)
 │   ├── deployment.yaml
 │   ├── service.yaml

@@ -5,7 +5,7 @@
 
 [project]
 name = "check-endpoint"
-# Duplicated as APP_VERSION in check-endpoint.py. Bump both together.
+# Duplicated as APP_VERSION in check-endpoint. Bump both together.
 version = "3.9.0"
 
 # THE single source of truth for the minimum Python version.
@@ -16,7 +16,7 @@ version = "3.9.0"
 # settings can never contradict each other.
 #
 # Raising this to 3.11 or higher switches on rule UP017 ("Use `datetime.UTC`
-# alias"), which rewrites the compatibility shim in check-endpoint.py into
+# alias"), which rewrites the compatibility shim in check-endpoint into
 # `UTC = UTC` and deletes the `from datetime import timezone` behind it. That
 # is a NameError on 3.9 and 3.10, which is the failure the shim prevents.
 requires-python = ">=3.9"
@@ -28,9 +28,13 @@ line-length = 88
 
 exclude = [".git", "__pycache__", ".venv"]
 
+# The script has no .py extension, and ruff only discovers *.py on its own.
+# Without this, `ruff check .` finds nothing to lint and still passes.
+extend-include = ["check-endpoint"]
+
 # Both contrib images ship a byte-identical copy of the script (enforced by
 # sync-check). Lint it once, not three times.
-extend-exclude = ["contrib/*/check-endpoint.py"]
+extend-exclude = ["contrib/*/check-endpoint"]
 
 [tool.ruff.lint]
 # E4/E7/E9 rather than the whole E group: keeps the real pycodestyle errors
@@ -54,7 +58,7 @@ ignore = [
 # S104 flags `shown = bind or "0.0.0.0"`, which is the string printed in the
 # startup banner, not an actual bind address.
 # S608 flags the argparse epilog as a SQL injection vector. It is help text.
-"check-endpoint.py" = ["S104", "S608"]
+"check-endpoint" = ["S104", "S608"]
 
 # S603 flags every subprocess call that is not shell=True. The arguments are
 # hardcoded git invocations from this file, with no user input reaching them.
@@ -74,7 +78,7 @@ addopts = "-ra -q"
 # Most tests run the script as a subprocess, and the exporter tests stop it
 # with SIGTERM; without patch and sigterm those runs record nothing.
 [tool.coverage.run]
-include = ["check-endpoint.py"]
+include = ["check-endpoint"]
 patch = ["subprocess"]
 sigterm = true
 

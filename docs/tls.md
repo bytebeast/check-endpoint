@@ -9,16 +9,16 @@ at is under
 
 ```bash
 # Verify against a private CA instead of the system trust store
-./check-endpoint.py --cacert /etc/ssl/certs/internal-ca.pem https://internal.corp.example/health
+./check-endpoint --cacert /etc/ssl/certs/internal-ca.pem https://internal.corp.example/health
 
 # Skip certificate verification (curl -k); prints a warning to stderr
-./check-endpoint.py -k https://staging.example.com
+./check-endpoint -k https://staging.example.com
 
 # Diagnose a TLS failure - the cause and the certificate print on their own
-./check-endpoint.py https://expired.example.com
+./check-endpoint https://expired.example.com
 
 # Inspect the certificate chain of an endpoint you can't validate
-./check-endpoint.py -k --tls-info https://staging.example.com
+./check-endpoint -k --tls-info https://staging.example.com
 ```
 
 ## TLS certificate inspection (`--tls-info`)
@@ -107,14 +107,14 @@ matching curl. Two flags change that:
 
 ```bash
 # verify against a private CA - verification stays ON
-./check-endpoint.py --cacert /etc/pki/ca-trust/source/anchors/internal.pem \
+./check-endpoint --cacert /etc/pki/ca-trust/source/anchors/internal.pem \
     https://internal.corp.example/health
 
 # skip verification entirely - only when the cert is knowingly broken
-./check-endpoint.py -k https://staging.example.com/
+./check-endpoint -k https://staging.example.com/
 
 # read the chain of an endpoint you cannot validate
-./check-endpoint.py -k --tls-info https://staging.example.com/
+./check-endpoint -k --tls-info https://staging.example.com/
 ```
 
 Reach for `--cacert` first. It covers the common internal-endpoint case - a

@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
 <g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
 <text x="20.0" y="34" fill="#a6e3a1">$</text>
-<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py -c 3 -S -X POST \</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint -c 3 -S -X POST \</text>
 <text x="20.0" y="54" fill="#cdd6f4">  -H &quot;Authorization: Bearer ${GROQ_API_KEY}&quot; \</text>
 <text x="20.0" y="74" fill="#cdd6f4">  -H &quot;Content-Type: application/json&quot; \</text>
 <text x="20.0" y="94" fill="#cdd6f4">  -d &#x27;{&quot;model&quot;: &quot;openai/gpt-oss-120b&quot;, &quot;stream&quot;: true, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Count slowly from 1 to 100.&quot;}]}&#x27; \</text>

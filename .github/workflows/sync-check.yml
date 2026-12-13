@@ -1,6 +1,6 @@
 # .github/workflows/sync-check.yml
 #
-# Fails the build when a contrib copy of check-endpoint.py drifts from the one
+# Fails the build when a contrib copy of check-endpoint drifts from the one
 # at the repo root. No Python, no dependencies, just diff.
 
 name: sync-check
@@ -30,14 +30,14 @@ jobs:
 
       - name: Compare contrib copies against the root copy
         run: |
-          root="check-endpoint.py"
+          root="check-endpoint"
 
           # Every contrib copy that must stay byte-identical to the root script.
           #copies=(
-          #  "contrib/check-endpoint-exporter/check-endpoint.py"
-          #  "contrib/check-endpoint-cli/check-endpoint.py"
+          #  "contrib/check-endpoint-exporter/check-endpoint"
+          #  "contrib/check-endpoint-cli/check-endpoint"
           #)
-          mapfile -t copies < <(find contrib -name check-endpoint.py | sort)
+          mapfile -t copies < <(find contrib -type f -name check-endpoint | sort)
 
           if [ ! -f "$root" ]; then
             echo "::error::expected $root to exist"

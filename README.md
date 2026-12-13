@@ -1,4 +1,4 @@
-# check-endpoint.py
+# check-endpoint
 
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/Version-3.9.0-89b4fa?style=flat">
@@ -53,8 +53,8 @@ cd check-endpoint
 python3 -m venv ~/.venvs/check-endpoint
 source ~/.venvs/check-endpoint/bin/activate
 pip install pycurl
-chmod +x check-endpoint.py
-./check-endpoint.py https://example.com
+chmod +x check-endpoint
+./check-endpoint https://example.com
 ```
 
 Or skip the install entirely and run the container image:
@@ -72,7 +72,7 @@ Kubernetes, or a standalone binary, see the
 ## Usage
 
 ```
-./check-endpoint.py [options] <url>
+./check-endpoint [options] <url>
 ```
 
 ### Probe an endpoint 10 times
@@ -80,7 +80,7 @@ Kubernetes, or a standalone binary, see the
 Each row is one request, and each cell prints the moment that phase finishes.
 
 ```bash
-./check-endpoint.py -c 10 https://www.amazon.com
+./check-endpoint -c 10 https://www.amazon.com
 ```
 
 ![check-endpoint -c 10](images/basic.png)
@@ -90,7 +90,7 @@ Each row is one request, and each cell prints the moment that phase finishes.
 `--stats` adds min / p50 / p90 / p95 / p99 / max / mean / stdev per phase.
 
 ```bash
-./check-endpoint.py -c 20 --stats https://www.nfl.com
+./check-endpoint -c 20 --stats https://www.nfl.com
 ```
 
 ![check-endpoint -c 20 --stats](images/stats.png)
@@ -104,7 +104,7 @@ Any assertion makes the exit code meaningful: `0` all good, `1` an assertion
 breached, `2` bad arguments, `3` a request got no HTTP response.
 
 ```bash
-./check-endpoint.py -c 5 --assert-status 200 --max-ttfb 100ms https://www.amazon.com
+./check-endpoint -c 5 --assert-status 200 --max-ttfb 100ms https://www.amazon.com
 ```
 
 ![check-endpoint with --assert-status and --max-ttfb](images/assertions.png)

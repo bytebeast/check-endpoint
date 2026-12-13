@@ -88,14 +88,14 @@ content-type: application/json
 
 ```bash
 # capture whatever fails, across 20 runs
-./check-endpoint.py -c 20 --assert-status 200 --max-ttfb 300ms \
+./check-endpoint -c 20 --assert-status 200 --max-ttfb 300ms \
     --capture-on failed https://example.com/health
 
 # capture everything into a chosen directory
-./check-endpoint.py -c 5 --capture-on all --capture-dir /tmp/probes https://example.com
+./check-endpoint -c 5 --capture-on all --capture-dir /tmp/probes https://example.com
 
 # transport failures only, no body (large downloads, or sensitive payloads)
-./check-endpoint.py -c 50 --capture-on error --capture-no-body https://example.com
+./check-endpoint -c 50 --capture-on error --capture-no-body https://example.com
 ```
 
 **JSON.** `--capture-format json` writes `command-statement.json` and `{run}.json`
@@ -107,7 +107,7 @@ recorded runs in `captured_runs` once the probe finishes; it is `null` if the pr
 was killed before then.
 
 ```bash
-./check-endpoint.py -c 20 --capture-on all --capture-format json https://example.com
+./check-endpoint -c 20 --capture-on all --capture-format json https://example.com
 jq -s 'map(select(.timings.ttfb > 0.3) | .run)' ce-capture/*/[0-9]*.json
 ```
 

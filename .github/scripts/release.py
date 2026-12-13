@@ -49,7 +49,7 @@ from pathlib import Path
 # untouched without the two ends needing matching group counts.
 VERSION_FILES = [
     (
-        "check-endpoint.py",
+        "check-endpoint",
         re.compile(r'(?m)^APP_VERSION\s*=\s*"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"'),
     ),
     (
@@ -57,11 +57,11 @@ VERSION_FILES = [
         re.compile(r'(?m)^version\s*=\s*"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"'),
     ),
     (
-        "contrib/check-endpoint-exporter/check-endpoint.py",
+        "contrib/check-endpoint-exporter/check-endpoint",
         re.compile(r'(?m)^APP_VERSION\s*=\s*"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"'),
     ),
     (
-        "contrib/check-endpoint-cli/check-endpoint.py",
+        "contrib/check-endpoint-cli/check-endpoint",
         re.compile(r'(?m)^APP_VERSION\s*=\s*"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"'),
     ),
     (

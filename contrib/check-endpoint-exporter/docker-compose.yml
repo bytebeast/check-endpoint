@@ -4,7 +4,7 @@
 services:
   check-endpoint-exporter:
     build:
-      # Repository root, so the Dockerfile can COPY check-endpoint.py.
+      # Repository root, so the Dockerfile can COPY check-endpoint.
       context: ../..
       dockerfile: contrib/check-endpoint-exporter/Dockerfile
     image: check-endpoint-exporter:latest

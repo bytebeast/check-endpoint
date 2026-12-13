@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" rx="8" fill="#1e1e2e"/>
 <g font-family="JetBrains Mono, SF Mono, Menlo, monospace" font-size="14" xml:space="preserve">
 <text x="20.0" y="34" fill="#a6e3a1">$</text>
-<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint.py --prometheus --prometheus-port 9109 https://www.cloudflare.com &amp;</text>
+<text x="28.4" y="34" fill="#cdd6f4"> ./check-endpoint --prometheus --prometheus-port 9109 https://www.cloudflare.com &amp;</text>
 <text x="20.0" y="74" fill="#a6e3a1">$</text>
 <text x="28.4" y="74" fill="#cdd6f4"> curl -s localhost:9109/metrics | grep -v &#x27;^#&#x27;</text>
 <text x="20.0" y="94" fill="#cdd6f4">check_endpoint_up{url=&quot;https://www.cloudflare.com&quot;,host=&quot;www.cloudflare.com&quot;} 1</text>

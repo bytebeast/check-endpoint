@@ -5,7 +5,7 @@
 # either from a laptop like any other CLI, or from inside a cluster as a debug
 # pod so you can probe an endpoint from the network that actually matters.
 #
-# Build from the REPOSITORY ROOT (so check-endpoint.py is in the context):
+# Build from the REPOSITORY ROOT (so check-endpoint is in the context):
 #   docker build -f contrib/check-endpoint-cli/Dockerfile -t check-endpoint .
 #
 # Multi-arch, since laptops are usually arm64 and clusters usually amd64:
@@ -53,13 +53,11 @@ RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
     # brings it back if you ever need it interactively.
     && pip uninstall --yes pip setuptools wheel
 
-# Installed on PATH under its own name so an interactive session can type
-# `check-endpoint https://...` exactly as you would on a laptop, rather than
-# `python /app/check-endpoint.py`.
+# Installed on PATH so an interactive session can type
+# `check-endpoint https://...` exactly as you would on a laptop.
 WORKDIR /usr/local/bin
-COPY check-endpoint.py /usr/local/bin/check-endpoint.py
-RUN chmod 0755 /usr/local/bin/check-endpoint.py \
-    && ln -s check-endpoint.py /usr/local/bin/check-endpoint
+COPY check-endpoint /usr/local/bin/check-endpoint
+RUN chmod 0755 /usr/local/bin/check-endpoint
 
 # Colour is auto-disabled when stdout is not a TTY, so this only has an effect
 # under `docker run -it` or `kubectl exec -it`. Piping still gives clean text.

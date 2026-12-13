@@ -261,7 +261,7 @@ cd check-endpoint
 python3 -m venv ~/.venvs/check-endpoint
 source ~/.venvs/check-endpoint/bin/activate
 pip install pycurl
-./check-endpoint.py -c 10 --stats https://example.com</pre></div>
+./check-endpoint -c 10 --stats https://example.com</pre></div>
       <div class="run"><h3>docker<button type="button">copy</button></h3><pre><span class="c"># nothing to install beyond Docker</span>
 docker run --rm -it \
   ghcr.io/bytebeast/check-endpoint:3 \
@@ -308,14 +308,14 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
     ["REDIRECT", 13], ["BODY_DL", 12], ["TOTAL_TIME", 12], ["HTTP_CODE", 11], ["TOTAL_BYTES", 13], ["PROTO", 7]];
 
   const CMD = [
-    [["$ ", "grn"], ["./check-endpoint.py ", ""], ["-c ", "flag"], ["10 ", ""], ["--stats", "flag"], [" \\", "dim"]],
+    [["$ ", "grn"], ["./check-endpoint ", ""], ["-c ", "flag"], ["10 ", ""], ["--stats", "flag"], [" \\", "dim"]],
     [["    -H ", "flag"], ['"Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.demo"', "str"], [" \\", "dim"]],
     [["    -H ", "flag"], ['"Content-Type: application/json"', "str"], [" \\", "dim"]],
     [["    -d ", "flag"], [`'{"order_id":"A-1042","sku":"BB-7","qty":3}'`, "str"], [" \\", "dim"]],
     [["    https://api.example.com/v1/orders", ""]],
   ];
 
-  // Same formatting rules as human_time() / human_bytes() in check-endpoint.py.
+  // Same formatting rules as human_time() / human_bytes() in check-endpoint.
   const fmtTime = ms => ms < 1 ? "<1ms" : ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(2)}s`;
   const fmtBytes = n => n < 1024 ? `${Math.round(n)}B` : `${(n / 1024).toFixed(1)}KB`;
 

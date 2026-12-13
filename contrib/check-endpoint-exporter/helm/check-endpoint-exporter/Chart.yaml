@@ -2,7 +2,7 @@ apiVersion: v2
 name: check-endpoint-exporter
 description: >-
   Prometheus exporter that probes an HTTP(S) endpoint's per-phase timing
-  (DNS, TCP, TLS, TTFB, download) on every scrape, backed by check-endpoint.py
+  (DNS, TCP, TLS, TTFB, download) on every scrape, backed by check-endpoint
   --prometheus.
 type: application
 version: 0.2.0

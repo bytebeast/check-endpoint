@@ -11,7 +11,7 @@ end" and "broken from here."
 
 ```bash
 # Show selected response headers and the cache HIT/MISS verdict
-./check-endpoint.py --show-headers https://example.com
+./check-endpoint --show-headers https://example.com
 ```
 
 ![check-endpoint --show-headers](../images/show-headers.png)
@@ -39,13 +39,13 @@ load-balancer rotation and CDN point-of-presence selection.
 
 ```bash
 # See which server/edge/backend answered each of 10 requests
-./check-endpoint.py -c 10 --server-hints https://example.com
+./check-endpoint -c 10 --server-hints https://example.com
 
 # Track specific headers per request (repeatable, case-insensitive)
-./check-endpoint.py -c 10 --capture-header x-backend --capture-header x-pod-name https://example.com
+./check-endpoint -c 10 --capture-header x-backend --capture-header x-pod-name https://example.com
 
 # Every run opens a new connection, so each one can land on a different backend
-./check-endpoint.py -c 10 --server-hints https://example.com
+./check-endpoint -c 10 --server-hints https://example.com
 ```
 
 ![check-endpoint -c 10 --server-hints](../images/server-hints.png)
@@ -67,14 +67,14 @@ raw chain instead.
 
 ```bash
 # who served each of 10 requests, plus your own backend id (final hop only)
-./check-endpoint.py -c 10 --server-hints \
+./check-endpoint -c 10 --server-hints \
     --capture-header x-backend https://example.com
 
 # same, but show the full CDN hop chain instead of just the final hop
-./check-endpoint.py -c 10 --server-hints --full-cdn \
+./check-endpoint -c 10 --server-hints --full-cdn \
     --capture-header x-backend https://example.com
 
 # Show the full multi-hop CDN chain (final hop only is the default)
-./check-endpoint.py -c 10 --server-hints --full-cdn https://example.com
+./check-endpoint -c 10 --server-hints --full-cdn https://example.com
 ```
 

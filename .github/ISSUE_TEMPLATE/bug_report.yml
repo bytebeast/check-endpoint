@@ -21,7 +21,7 @@ body:
     attributes:
       label: Command you ran
       description: The full command line, redacting any real tokens/URLs you don't want public (e.g. swap in https://example.com).
-      placeholder: 'e.g. ./check-endpoint.py -c 10 -S -H "Authorization: Bearer ***" https://example.com/stream'
+      placeholder: 'e.g. ./check-endpoint -c 10 -S -H "Authorization: Bearer ***" https://example.com/stream'
       render: shell
     validations:
       required: true
@@ -51,7 +51,7 @@ body:
     id: version
     attributes:
       label: check-endpoint version
-      description: "grep APP_VERSION check-endpoint.py, or the image tag if you ran a container"
+      description: "grep APP_VERSION check-endpoint, or the image tag if you ran a container"
       placeholder: "3.9.0"
     validations:
       required: true
@@ -79,7 +79,7 @@ body:
     attributes:
       label: How were you running it?
       options:
-        - "The script directly (python3 check-endpoint.py)"
+        - "The script directly (python3 check-endpoint)"
         - "CLI image (ghcr.io/bytebeast/check-endpoint, docker run or debug pod)"
         - "Exporter (--prometheus, ghcr.io/bytebeast/check-endpoint-exporter, compose, Helm or manifests)"
     validations:

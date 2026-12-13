@@ -25,8 +25,8 @@ through the checks below.
 - **Conventional commits.** `type(scope): description`. Releases and the
   CHANGELOG are generated from commit messages: `feat` is a minor release,
   `fix`/`perf` a patch, `!` or `BREAKING CHANGE:` a major.
-- **Synced contrib copies.** After editing `check-endpoint.py`, run
-  `cp check-endpoint.py contrib/check-endpoint-cli/ && cp check-endpoint.py contrib/check-endpoint-exporter/`.
+- **Synced contrib copies.** After editing `check-endpoint`, run
+  `cp check-endpoint contrib/check-endpoint-cli/ && cp check-endpoint contrib/check-endpoint-exporter/`.
   CI fails if they differ.
 - **No hand-edited versions or CHANGELOG.** The release workflow writes those.
 - **Python 3.9 compatible.** No new dependencies beyond `pycurl`.
