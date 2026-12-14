@@ -72,12 +72,12 @@ driven by flags rather than by a single field.
   cannot see that; `--server-hints` can
 - **IPv4 vs IPv6 paths differ** - run `-4` and `-6` separately against the same
   host; a large gap points at a misconfigured or unoptimised AAAA path
-- **`(connected: IP)` at the end of a row** - `IP_ADDRESS` comes from a lookup
-  made just before curl connects. A different connected address means curl
-  went somewhere else: another member of a round-robin pool, the other address
-  family, or a proxy
+- **`(connected: IP)` at the end of a row** - `IP_ADDRESS` is the first
+  address curl tried. A different connected address means that one failed and
+  curl moved on: another member of a round-robin pool, or the other address
+  family
 - **A proxy in the environment** - with `https_proxy` or `http_proxy` set, curl
-  connects to the proxy, so `(connected: IP)` is the proxy and `DNS` and
+  connects to the proxy, so `IP_ADDRESS` is the proxy and `DNS` and
   `TCP_CONNECT` describe the trip to it (near zero for a local one). Unset the
   variable to measure the direct path
 

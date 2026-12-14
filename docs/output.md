@@ -11,7 +11,7 @@ at* when it looks wrong, see [What Can It Find?](what-can-it-find.md).
 | Column          | Description                                                                                                                                                                             |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `#`             | Request number                                                                                                                                                                          |
-| `IP_ADDRESS`    | IP from a lookup made before curl connects; if curl used another, the row ends with `(connected: IP)`                                                                                   |
+| `IP_ADDRESS`    | First address curl opens a socket to (the proxy's, with one set); if curl ends up on another, the row ends with `(connected: IP)`                                                       |
 | `DNS`           | Duration of DNS lookup (phase only)                                                                                                                                                     |
 | `TCP_CONNECT`   | Duration of TCP handshake (phase only); `n/a` with `--http3-only`                                                                                                                       |
 | `TLS_HANDSHAKE` | Duration of TLS negotiation; `n/a` for plain `http://`; the whole QUIC handshake with `--http3-only`                                                                                    |

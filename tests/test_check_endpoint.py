@@ -369,6 +369,7 @@ def test_failure_marker_lands_on_failed_phase(servers, scenario):
     r = run_cli(servers[scenario])
     cells = row_cells(r.stdout)
     assert cells[column].strip() == marker, filled(cells)
+    assert cells["IP_ADDRESS"].strip() == "127.0.0.1", cells
     for col in must_be_empty:
         assert cells[col].strip() in ("", "-", "n/a"), (col, filled(cells))
     # every cell keeps at least one trailing space: nothing overflows
@@ -473,6 +474,8 @@ def test_reuse_skips_the_handshake_phases_after_the_first_run(servers):
     assert "DNS" in first and "TCP_CONNECT" in first, first
     for run in (2, 3):
         cells = {k: v.strip() for k, v in row_cells(r.stdout, run=run).items()}
+        # No socket opened on a pooled connection, so no callback address.
+        assert cells["IP_ADDRESS"] == "127.0.0.1", cells
         assert cells["DNS"] == "reused", cells
         assert cells["TCP_CONNECT"] == "reused", cells
         assert cells["TLS_HANDSHAKE"] == "n/a", cells  # plain http
@@ -1214,6 +1217,32 @@ def test_ip_is_the_address_curl_connected_to(servers):
     )
     assert not res["failed"]
     assert res["ip"] == "127.0.0.1"
+
+
+def test_ip_comes_from_curl_without_a_lookup_of_its_own(servers, monkeypatch):
+    # A lookup of our own ahead of curl's warmed the OS and upstream resolver
+    # caches, so DNS timed a cache hit even on run 1. A refused port also
+    # checks the IP is known before the connect succeeds, or without it.
+    looked_up = []
+    real = socket.getaddrinfo
+
+    def spy(host, *args, **kwargs):
+        looked_up.append(host)
+        return real(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", spy)
+    port = int(servers["refused"].rsplit(":", 1)[1].strip("/"))
+    res = ce.run_once(1, f"http://localhost:{port}/", 2, quiet=True)
+    assert res["failed"]
+    assert res["ip"] == "127.0.0.1"
+    assert looked_up == []
+
+
+def test_dns_failure_leaves_ip_empty():
+    r = run_cli("http://ce-test.invalid/", env={"NO_COLOR": "1"})
+    cells = row_cells(r.stdout)
+    assert cells["IP_ADDRESS"].strip() == "-", cells
+    assert cells["DNS"].strip() == "<DNS-FAIL>", cells
 
 
 def test_pin_ip_resolves_the_url_host_to_the_given_address():
