@@ -369,9 +369,9 @@ def set_ip_column_width(width):
 # left the pointer stuck at "ip" forever, so the eventual <TO>/<ERR>
 # marker always landed on IP ADDRESS - even when DNS had already
 # resolved fine - and blanked out DNS too since it was never reached.
-# The IP is now resolved independently up front (see run_once) so it
-# prints immediately and doesn't block on curl's connection state at
-# all; this list only covers the phases that genuinely depend on it.
+# run_once instead takes the IP from curl's open-socket callback, which
+# fires after DNS and before the connect starts, and prints it ahead of
+# the DNS cell; this list only covers the phases timed by libcurl.
 LIVE_FIELD_KEYS = ["dns", "tcp", "tls", "pretransfer", "ttfb"]
 FINAL_FIELD_KEYS = ["redirect", "download", "total", "code", "bytes", "proto"]
 
@@ -1000,36 +1000,38 @@ def run_once(
     if not quiet:
         write_cell(str(run_num), field_width("num"), color=_col(C_LINENUM))
 
-    # IP ADDRESS is resolved here, independently of curl, and printed
-    # immediately - see the LIVE_FIELD_KEYS comment for why it can't be
-    # sourced from curl's PRIMARY_IP without risking the whole row
-    # blanking out on a slow/hung connect. When pinned (-p/-P) the IP is
-    # already known, so this is just a plain lookup in that case, not a
-    # second DNS round-trip.
-    #
-    # If this lookup fails, that does NOT necessarily mean the request
-    # itself will fail - e.g. behind an HTTP(S) proxy, curl can complete
-    # the request by handing the hostname to the proxy without ever
-    # doing its own forward resolution, so a plain socket.getaddrinfo()
-    # here can fail even though curl succeeds moments later. So a
-    # failure here is non-fatal: print a plain "-" (not an error marker)
-    # and let curl still make its own attempt. If curl's own resolution
-    # also fails, that failure now correctly lands on the DNS column via
-    # the normal LIVE_FIELD_KEYS/pointer mechanism below - not here.
-    if pin_ip:
-        ip_display = pin_ip
-    else:
-        hostname, port = url_host_port(url)
-        ip_display = resolve_ip(hostname, port, ip_version) if hostname else None
+    # IP ADDRESS is the first address curl opens a socket to (see the
+    # LIVE_FIELD_KEYS comment). It used to come from a getaddrinfo() of our
+    # own before the request, but that warmed the OS and upstream resolver
+    # caches, so the DNS column timed a cache hit even on run 1.
+    ip_display = pin_ip
+    ip_printed = False
+    opened_ips = []
 
-    if not quiet:
-        if ip_display is None:
-            write_empty_cell("ip", field_width("ip"))
-        else:
-            write_cell(ip_display, field_width("ip"), color=_col(C_IP) or rcol)
+    def show_ip():
+        nonlocal ip_display, ip_printed
+        if not pin_ip:
+            # No socket opened: DNS failed, or --reuse sent the request on
+            # a pooled connection, whose address PRIMARY_IP already has.
+            ip_display = opened_ips[0] if opened_ips else _connected_ip(curl)
+        if not quiet:
+            if ip_display is None:
+                write_empty_cell("ip", field_width("ip"))
+            else:
+                write_cell(ip_display, field_width("ip"), color=_col(C_IP) or rcol)
+        ip_printed = True
+
+    if pin_ip:
+        show_ip()
+
+    def _open_socket(purpose, address):
+        if purpose == pycurl.SOCKTYPE_IPCXN:
+            opened_ips.append(address.addr[0])
+        return socket.socket(address.family, address.socktype, address.protocol)
 
     curl = pycurl.Curl()
     curl.setopt(curl.URL, url)
+    curl.setopt(curl.OPENSOCKETFUNCTION, _open_socket)
 
     chunk_times = []
     chunk_events = []
@@ -1241,7 +1243,9 @@ def run_once(
                 # num_active guard: see _reused_connection for why a
                 # finished transfer is not judged here.
                 reused = reuse and num_active > 0 and _reused_connection(curl)
-                while pointer < len(LIVE_FIELD_KEYS):
+                if not ip_printed and (opened_ips or reused or num_active == 0):
+                    show_ip()
+                while ip_printed and pointer < len(LIVE_FIELD_KEYS):
                     key = LIVE_FIELD_KEYS[pointer]
                     if quic and key == "tcp":
                         write_cell(NA_TEXT, field_width(key), color=_col(C_LINENUM))
@@ -1301,9 +1305,12 @@ def run_once(
         except pycurl.error:
             pass
 
-    # The IP printed up front came from our own lookup, not curl's. Round-robin
-    # DNS can hand curl a different first answer, and curl moves on to the next
-    # address when one refuses, so record the address curl actually used.
+    # A pycurl.error out of multi.perform() leaves the loop before IP_ADDRESS
+    # printed; quiet mode never prints it but still needs the value.
+    if not ip_printed:
+        show_ip()
+    # IP_ADDRESS is the first address curl tried. It moves on to the next one
+    # when that refuses, so record the address curl actually used.
     connected_ip = _connected_ip(curl)
     reused = reuse and not failed and _reused_connection(curl)
 
@@ -1567,25 +1574,10 @@ def _connected_ip(curl):
 def write_ip_note(printed_ip, connected_ip):
     """Append the real address to the row when it differs from IP_ADDRESS.
 
-    IP_ADDRESS has to be printed before curl connects (see LIVE_FIELD_KEYS),
-    so it is a separate lookup and can be wrong; this is the correction."""
+    IP_ADDRESS is the first address curl tried (see LIVE_FIELD_KEYS); when
+    that one refuses, curl moves on to the next, and this names it."""
     if connected_ip and connected_ip != printed_ip:
         sys.stdout.write(_col(C_LINENUM) + f"(connected: {connected_ip})" + _col(RESET))
-
-
-def resolve_ip(hostname, port, ip_version):
-    """
-    One-shot forward lookup used to populate the IP ADDRESS column up
-    front, independent of curl's own connection state (see the
-    LIVE_FIELD_KEYS comment for why that separation matters). Returns
-    the first resolved address, or None if resolution fails.
-    """
-    family = socket.AF_INET6 if ip_version == "6" else socket.AF_INET
-    try:
-        infos = socket.getaddrinfo(hostname, port, family, socket.SOCK_STREAM)
-    except socket.gaierror:
-        return None
-    return infos[0][4][0]
 
 
 def build_pin_resolve(url, pin_value, ip_version):
@@ -3328,11 +3320,10 @@ def main():
         epilog=f"""\
 FIELDS REPORTED (in column order)
   #              request counter (1-based) across -c N runs
-  IP_ADDRESS     resolved IP of the remote host. Printed before curl
-                 connects, so it comes from a separate lookup; if curl ends
-                 up connected to a different address (round-robin DNS, or a
-                 refused address it skipped), the row ends with
-                 "(connected: IP)" and that address is the one measured
+  IP_ADDRESS     first address curl opens a connection to (the proxy's,
+                 when one is set); if that one fails and curl ends up
+                 connected to another, the row ends with "(connected: IP)"
+                 and that address is the one measured
   DNS            time spent on DNS lookup (that phase only)
   TCP_CONNECT    time spent on the TCP handshake (that phase only; n/a
                  with --http3-only, which has no TCP)

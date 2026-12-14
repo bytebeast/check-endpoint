@@ -217,7 +217,7 @@ and the common misreadings, is in
 
 | check-endpoint                                         | curl `-w`                                     | How the column is derived                                                                                   |
 | ------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `IP_ADDRESS`                                           | `remote_ip`                                   | Printed from a separate lookup before curl connects; `(connected: IP)` from `remote_ip` when they differ    |
+| `IP_ADDRESS`                                           | `remote_ip`                                   | First address curl opens a socket to; `(connected: IP)` from `remote_ip` when it ends up elsewhere          |
 | `DNS`                                                  | `time_namelookup`                             | As is                                                                                                       |
 | `TCP_CONNECT`                                          | `time_connect`                                | `time_connect - time_namelookup`; `n/a` with `--http3-only`                                                 |
 | `TLS_HANDSHAKE`                                        | `time_appconnect`                             | `time_appconnect - time_connect`; `n/a` on plain `http://`; from `time_namelookup` with `--http3-only`      |
