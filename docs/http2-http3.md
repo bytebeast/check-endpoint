@@ -108,7 +108,8 @@ show where those streams go. How to read cold vs warm numbers is in
 
 The [curl `-w` timeline](../README.md#mapping-to-curl--w-variables) on the
 README is HTTP/1.1. The timers are the same for the other two
-protocols, but what happens between them differs.
+protocols, but what happens between them differs. What each column does and
+doesn't include is in [Reading the timings](output.md#reading-the-timings).
 
 **HTTP/2** agrees on `h2` through ALPN inside the TLS handshake, so it costs no
 extra round trip and every timer lands where it does for HTTP/1.1. The request

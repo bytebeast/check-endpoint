@@ -12,6 +12,9 @@ makes a column read strangely, please
 add it.
 
 Run with `-c 10` or `-c 20` to surface patterns invisible in a single request.
+Before reading a column as a cause, check what it does and doesn't include in
+[Reading the timings](output.md#reading-the-timings). `1ST_BYTE`, for example,
+always contains a network round trip, not just server time.
 
 Sections below follow the **left-to-right order of the output columns**, so you
 can read a row of output and jump straight to the section for whichever column
@@ -237,7 +240,10 @@ newer; on older builds the column is left out and upload time stays inside
 
 ## `[1ST_BYTE]` - Server processing
 
-The most diagnostic column in the table.
+The most diagnostic column in the table. It is not pure server time, though: it
+always contains one network round trip, plus anything between you and the
+application. [Estimating server time from `1ST_BYTE`](output.md#estimating-server-time-from-1st_byte)
+explains how to separate them and where that breaks down.
 
 - **Slow backend** - high 1ST_BYTE reveals heavy server work: DB queries, auth
   checks, computation, rendering
