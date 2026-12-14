@@ -1,8 +1,9 @@
 # check-endpoint Prometheus exporter image.
 #
-# check-endpoint needs pycurl, which is a compiled binding to libcurl.
-# pycurl's manylinux wheel bundles its own libcurl and OpenSSL, so the image
-# installs that and needs no compiler and no libcurl package.
+# check-endpoint needs pycurl, which is a compiled binding to libcurl. It is
+# compiled in a build stage against Debian trixie's libcurl, which has HTTP/3
+# (OpenSSL 3.5's QUIC stack plus nghttp3); PyPI's manylinux wheel bundles a
+# libcurl without it.
 #
 # Build from the REPOSITORY ROOT (so check-endpoint is in the context):
 #   docker build -f contrib/check-endpoint-exporter/Dockerfile -t check-endpoint-exporter .
@@ -13,20 +14,35 @@
 # Pinned so the image is reproducible; matches contrib/check-endpoint-cli.
 ARG PYCURL_VERSION=7.47.0
 
-FROM python:3.12-slim
+FROM python:3.12-slim AS build
 ARG PYCURL_VERSION
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      gcc \
+      libc6-dev \
+      libcurl4-openssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN pip wheel --no-cache-dir --no-binary=pycurl --wheel-dir /wheels \
+      "pycurl==${PYCURL_VERSION}"
+
+FROM python:3.12-slim
 
 # ca-certificates is required for TLS verification (the probe verifies
-# certificates by default).
+# certificates by default). libcurl4t64 is the libcurl pycurl was compiled
+# against in the build stage.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
+      libcurl4t64 \
  && rm -rf /var/lib/apt/lists/*
 
-# --only-binary: a missing wheel fails the build rather than falling back to
-# a source build with no compiler. pip is only needed to place the wheel; it
-# carries its own CVEs and nothing uses it at runtime.
-RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
+# The bind mount keeps the wheel out of the image layers. The HTTP/3 check
+# (CURL_VERSION_HTTP3, bit 25) fails the build if a base image bump ever brings
+# a libcurl without it. pip is only needed to place the wheel; it carries its
+# own CVEs and nothing uses it at runtime.
+RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
+    pip install --no-cache-dir --no-index /wheels/pycurl-*.whl \
+ && python -c "import pycurl, sys; sys.exit(0 if pycurl.version_info()[4] & (1 << 25) else 'no HTTP/3: ' + pycurl.version)" \
  && pip uninstall --yes pip setuptools wheel
 
 WORKDIR /app

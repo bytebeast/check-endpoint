@@ -383,7 +383,7 @@ explains how to separate them and where that breaks down.
   stderr after the table says so and shows the header, for example
   `note: the server advertises HTTP/3 (alt-svc: h3=":443"; ma=86400); add
   --http3-only to measure it`. On a libcurl without HTTP/3, such as PyPI's
-  pycurl wheel and the container image, it says `--http3-only` cannot measure it
+  pycurl wheel, it says `--http3-only` cannot measure it
   there instead of suggesting a flag that would exit `2`. An entry naming a
   different host or port means the h3 endpoint is elsewhere, so `--http3-only`
   against the same URL may still fail

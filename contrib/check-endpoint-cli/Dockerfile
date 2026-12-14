@@ -14,12 +14,25 @@
 #       -t ghcr.io/bytebeast/check-endpoint:dev --push .
 
 # Pinned so the image is reproducible: without this, a new pycurl release
-# silently changes what gets installed, including its bundled libcurl. Bump
-# deliberately.
+# silently changes what gets installed. Bump deliberately.
 ARG PYCURL_VERSION=7.47.0
 
-FROM python:3.12-slim
+# pycurl is compiled here against Debian trixie's libcurl, which has HTTP/3
+# (OpenSSL 3.5's QUIC stack plus nghttp3). PyPI's manylinux wheel bundles a
+# libcurl without it, so --http3-only would exit 2.
+FROM python:3.12-slim AS build
 ARG PYCURL_VERSION
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        gcc \
+        libc6-dev \
+        libcurl4-openssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip wheel --no-cache-dir --no-binary=pycurl --wheel-dir /wheels \
+        "pycurl==${PYCURL_VERSION}"
+
+FROM python:3.12-slim
 
 # Extra diagnostic tools, off by default to keep the image small. Once you are
 # exec'd into a pod, having dig and curl on hand to cross-check the probe is
@@ -33,19 +46,21 @@ ARG EXTRA_PACKAGES=""
 # ca-certificates - required for TLS verification, which is on by default.
 #                   Without it EVERY https target returns <TLS-FAIL>, which
 #                   looks identical to a genuinely broken certificate.
+# libcurl4t64     - the libcurl pycurl was compiled against in the build stage.
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
+        libcurl4t64 \
         ${EXTRA_PACKAGES} \
     && rm -rf /var/lib/apt/lists/*
 
-# pycurl's manylinux wheel bundles its own libcurl and OpenSSL, so nothing is
-# compiled and Debian's libcurl is never used. --only-binary turns a missing
-# wheel (a new architecture, say) into a build failure instead of a source
-# build with no compiler. That bundled libcurl has no HTTP/3, so --http3-only
-# exits with 2 here.
-RUN pip install --no-cache-dir --only-binary=:all: "pycurl==${PYCURL_VERSION}" \
+# The bind mount keeps the wheel out of the image layers. The HTTP/3 check
+# (CURL_VERSION_HTTP3, bit 25) fails the build if a base image bump ever brings
+# a libcurl without it, instead of shipping an image that silently lost it.
+RUN --mount=type=bind,from=build,source=/wheels,target=/wheels \
+    pip install --no-cache-dir --no-index /wheels/pycurl-*.whl \
+    && python -c "import pycurl, sys; sys.exit(0 if pycurl.version_info()[4] & (1 << 25) else 'no HTTP/3: ' + pycurl.version)" \
     # pip exists only to place that wheel. Nothing at runtime uses it, it
     # carries CVEs of its own (CVE-2025-8869, CVE-2026-6357, CVE-2026-3219,
     # CVE-2026-8643), and removing it also removes the only package-install

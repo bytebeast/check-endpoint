@@ -8,11 +8,10 @@ For scraping metrics continuously, use
 [`contrib/check-endpoint-exporter/`](../check-endpoint-exporter/) instead. That
 image is a daemon; this one is a command.
 
-The image uses PyPI's prebuilt pycurl wheel, whose bundled libcurl is built
-without HTTP/3, so `--http3-only` exits with code `2` here. Run the script
-locally against a libcurl that has it (Homebrew's does) to probe over QUIC.
-When a server advertises HTTP/3 in `Alt-Svc`, the note after the table says
-this build cannot measure it rather than suggesting `--http3-only`.
+The image builds pycurl against Debian's libcurl, which has HTTP/3, so
+`--http3-only` works here. QUIC runs over UDP/443, which clusters and
+corporate networks often block even when TCP/443 is open; a `<QUIC-FAIL>`
+from inside a cluster may be the network rather than the target.
 
 ## Build
 
