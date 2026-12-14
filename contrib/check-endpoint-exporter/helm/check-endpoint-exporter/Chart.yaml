@@ -6,7 +6,7 @@ description: >-
   --prometheus.
 type: application
 version: 0.2.0
-appVersion: "4.0.2"
+appVersion: "4.0.3"
 keywords:
   - prometheus
   - exporter

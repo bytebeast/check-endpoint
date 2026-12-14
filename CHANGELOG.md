@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.0.3 (2026-12-14)
+
+### Bug Fixes
+
+- take IP_ADDRESS from curl so DNS times a cold lookup
+
+### Documentation
+
+- explain what each timing column does and doesn't measure
+
 ## v4.0.2 (2026-12-13)
 
 ### Bug Fixes
