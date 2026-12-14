@@ -17,7 +17,7 @@ lives under `contrib/` rather than next to the script.
 ```
 contrib/check-endpoint-exporter/
 ├── README.md                 # this file
-├── Dockerfile                # image (pycurl wheel with bundled libcurl, non-root)
+├── Dockerfile                # image (pycurl built against Debian's libcurl, non-root)
 ├── .dockerignore
 ├── docker-compose.yml        # local test
 ├── check-endpoint            # copy of the script, so this dir builds standalone

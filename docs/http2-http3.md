@@ -84,8 +84,8 @@ python3 -c 'import pycurl; print(pycurl.version)'
 
 - **`nghttp2`** in that output is needed for `--http2` and
   `--http2-prior-knowledge`. PyPI's Linux wheels include it
-- **`nghttp3`** is needed for `--http3-only`. Homebrew's curl has it; PyPI's
-  prebuilt pycurl wheels, the container images and many distribution packages
+- **`nghttp3`** is needed for `--http3-only`. Homebrew's curl and the container
+  images have it; PyPI's prebuilt pycurl wheels and many distribution packages
   don't, so it takes a source build. See
   [macOS](installation.md#macos) for building against Homebrew's curl
 - **CentOS Linux 7** ships a libcurl (7.29) that predates HTTP/2, so `--http2`

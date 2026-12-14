@@ -24,9 +24,9 @@
   print(pycurl.version)'`; without it, `--http2` exits with code `2` and prints
   how to rebuild.
 - **libcurl built with HTTP/3** - only needed for `--http3-only`. Look for
-  `nghttp3` in the same output. Homebrew's curl has it; PyPI's prebuilt pycurl
-  wheels (which the container images use) and many distribution packages don't,
-  so it takes a source build. Without it, `--http3-only` exits with code `2`.
+  `nghttp3` in the same output. Homebrew's curl and the container images have it;
+  PyPI's prebuilt pycurl wheels and many distribution packages don't, so it
+  takes a source build. Without it, `--http3-only` exits with code `2`.
 - **A CA certificate bundle** - present by default on most distributions, but
   absent from FreeBSD base and from minimal container images. Without one every
   `https://` target fails at the handshake. See
@@ -399,11 +399,9 @@ kubectl run check-endpoint --rm -it -q --restart=Never \
     -- -c 10 --stats https://my-svc.my-ns.svc.cluster.local/health
 ```
 
-The image is the same script with PyPI's prebuilt pycurl wheel, which bundles
-its own libcurl and OpenSSL, so every platform caveat above is handled for you.
-The one thing it can't do is HTTP/3: that bundled libcurl is built without it,
-so `--http3-only` needs a local install against a libcurl that has it, such as
-the Homebrew formula.
+The image is the same script with pycurl built against Debian's libcurl and
+OpenSSL, so every platform caveat above is handled for you, and `--http3-only`
+works too.
 
 Probing from inside a cluster measures a genuinely different path, which is the
 point, but two Kubernetes defaults will distort the numbers if you don't know
