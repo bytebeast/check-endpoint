@@ -207,7 +207,9 @@ What each column measures, and every failure marker, is in
 check-endpoint reads the same libcurl timers that `curl -w` prints, so every
 column can be reproduced from curl output. The difference is that curl's
 `time_*` variables are cumulative from the start of the request, and the
-columns here are per-phase deltas.
+columns here are per-phase deltas. What each phase does and doesn't include,
+and the common misreadings, is in
+[Reading the timings](docs/output.md#reading-the-timings).
 
 <p align="center">
   <img src="images/curl-timeline.png" alt="curl -w timers on an HTTPS request, each labelled with the check-endpoint column for the phase that ends there">
