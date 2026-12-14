@@ -6,7 +6,7 @@
 [project]
 name = "check-endpoint"
 # Duplicated as APP_VERSION in check-endpoint. Bump both together.
-version = "4.0.3"
+version = "4.1.0"
 
 # THE single source of truth for the minimum Python version.
 #
