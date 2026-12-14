@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.1.0 (2026-12-14)
+
+### Features
+
+- **image**: build pycurl against Debian libcurl for HTTP/3
+
+### Documentation
+
+- link the docs site from the README header
+
 ## v4.0.3 (2026-12-14)
 
 ### Bug Fixes
