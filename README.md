@@ -14,7 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://bytebeast.github.io/check-endpoint/"><b>bytebeast.github.io/check-endpoint</b></a> · see it run live
+  <a href="https://bytebeast.github.io/check-endpoint/"><b>bytebeast.github.io/check-endpoint</b></a> · see it run live<br>
+  <a href="https://bytebeast.github.io/check-endpoint/docs/"><b>Documentation</b></a> · install, flags, reading the timings
 </p>
 
 > I originally wrote this script after discovering that curl can independently
