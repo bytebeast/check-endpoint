@@ -215,9 +215,9 @@
       <div class="card"><code>--reuse</code><h3>Cold vs warm connections</h3><p>Run 1 pays for DNS, TCP and TLS; the rest reuse its connection. <code>--stats</code> and the exporter report the two apart.</p></div>
       <div class="card"><code>--assert-status --max-ttfb</code><h3>CI and cron ready</h3><p>Exits non-zero when a status or phase budget is breached. Drops straight into pipelines.</p></div>
       <div class="card"><code>--expect-body --expect-regex</code><h3>Body validation</h3><p>Fail when the body is wrong, not just the status code. Catches soft-error 200s.</p></div>
-      <div class="card"><code>&lt;DNS-FAIL&gt; &lt;TLS-FAIL&gt; &lt;TO&gt;</code><h3>Failure markers</h3><p>Printed in exactly the column that broke, so you see where it failed, not just that it did.</p></div>
+      <div class="card"><code>&lt;DNS-FAIL&gt; &lt;TLS-FAIL&gt; &lt;TO&gt;</code><h3>Failure markers</h3><p>Printed in exactly the column that broke, so you see where it failed, not just that it did. libcurl's reason prints under the table.</p></div>
       <div class="card"><code>auto</code><h3>Self-explaining TLS failures</h3><p>Verify reason plus the offending certificate, read off the connection that failed. No re-run.</p></div>
-      <div class="card"><code>--tls-info</code><h3>Certificate inspection</h3><p>Issuer, SANs and days until expiry, colored as the deadline gets close, plus the negotiated TLS version, cipher and key exchange.</p></div>
+      <div class="card"><code>--tls-info --curves</code><h3>Certificate inspection</h3><p>Issuer, SANs and days until expiry, colored as the deadline gets close, plus the negotiated TLS version, cipher and key exchange. <code>--curves</code> picks which groups are offered.</p></div>
       <div class="card"><code>-S</code><h3>Streaming and SSE</h3><p>Times every chunk as it arrives. CHUNKS, AVG_GAP and MAX_GAP show stalls mid-stream.</p></div>
       <div class="card"><code>-S --stats</code><h3>Gap percentiles (ITL)</h3><p>Distribution over every inter-chunk gap. Meaningful at <code>-c 1</code>, and it spots proxy batching.</p></div>
       <div class="card"><code>-P / -p IP</code><h3>IP pinning</h3><p>Hold every run on one backend instead of measuring a different one per DNS round-robin.</p></div>
