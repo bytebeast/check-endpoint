@@ -19,8 +19,8 @@
 </p>
 
 > I originally wrote this script after discovering that curl can independently
-> measure each phase of an HTTP connection. I've since vibe-coded it into
-> something considerably more complete and robust.
+> measure each phase of an HTTP connection. I've since built it out with AI
+> assistance into something considerably more complete and robust.
 
 **_A live, per-phase HTTP timing probe_**, like `curl -w` on steroids using
 `pycurl`. Each timing field prints the moment it becomes available, so a hung
