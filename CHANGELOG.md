@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.2.0 (2026-12-15)
+
+### Features
+
+- **output**: print libcurl's reason for non-TLS failures
+- **tls**: add --curves to pick key-exchange groups
+
 ## v4.1.0 (2026-12-14)
 
 ### Features
