@@ -123,7 +123,7 @@ How these timers line up over HTTP/2 and HTTP/3 is in
 | ------------- | ------------------------------------------------- |
 | `<TO>`        | Request timed out (`-t`/`--timeout` exceeded)     |
 | `<DNS-FAIL>`  | DNS resolution failed                             |
-| `<CONN-FAIL>` | TCP connection refused or failed                  |
+| `<CONN-FAIL>` | TCP connection refused or failed. With `--http3-only`, also a host that does not answer QUIC on UDP at all |
 | `<QUIC-FAIL>` | QUIC handshake failed (`--http3-only`)            |
 | `<TLS-FAIL>`  | TLS handshake or certificate verification failed. A `TLS FAILURE` block after the table names the specific cause and prints the offending certificate - no re-run needed |
 | `<NO-DATA>`   | Connection succeeded but server sent nothing back |
@@ -139,6 +139,16 @@ Markers are printed at the phase where failure occurred. All subsequent columns
 for that row are left blank (`-`), and the next request (if `-c N > 1`) still
 runs. What each marker typically means in the column it lands in is under
 [Failure markers](what-can-it-find.md#failure-markers).
+
+A `FAILURE` block after the table prints libcurl's own message for each failed
+run, grouped when runs fail the same way, so a `<CONN-FAIL>` says whether the
+port refused or nothing answered. `<TLS-FAIL>` runs go in the `TLS FAILURE`
+block instead.
+
+```text
+FAILURE
+  Failed to connect to browserleaks.com:443 after 385 ms: Could not connect to server  (runs 1, 2)
+```
 
 ![check-endpoint showing <DNS-FAIL>, <CONN-FAIL> and <TO> markers](../images/failure-markers.png)
 

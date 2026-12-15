@@ -378,6 +378,61 @@ def test_failure_marker_lands_on_failed_phase(servers, scenario):
             assert text.endswith(" "), (col, text)
 
 
+@pytest.mark.parametrize(
+    "scenario,reason",
+    [
+        # libcurl 8.24 says "127.0.0.1:PORT", older ones "127.0.0.1 port PORT".
+        ("refused", "Failed to connect to 127.0.0.1"),
+        ("silent", "timed out"),
+    ],
+)
+def test_failure_block_names_libcurl_reason(servers, scenario, reason):
+    r = run_cli("-c", "2", servers[scenario], env={"NO_COLOR": "1"})
+    block = r.stdout.split("\nFAILURE\n", 1)
+    assert len(block) == 2, r.stdout
+    lines = [ln for ln in block[1].splitlines() if ln.strip()]
+    # Both runs fail the same way, so one line, not one per run.
+    assert len(lines) == 1, lines
+    assert reason in lines[0], lines
+    assert lines[0].endswith("(runs 1, 2)"), lines
+
+
+@pytest.mark.parametrize("scenario", ["ok", "tls_bad_cert"])
+def test_no_failure_block(servers, scenario):
+    # tls_bad_cert has its own TLS FAILURE block; printing it twice is noise.
+    out = run_cli(servers[scenario], env={"NO_COLOR": "1"}).stdout
+    assert "\nFAILURE\n" not in out, out
+
+
+def test_failure_reasons_grouped_and_skip_tls(capsys, monkeypatch):
+    monkeypatch.setattr(ce, "USE_COLOR", False)
+    ok = {"run": 1, "failed": False, "errno": None, "errmsg": None}
+    tls = {"run": 2, "failed": True, "errno": 60, "errmsg": "cert expired"}
+    refused = {"run": 3, "failed": True, "errno": 7, "errmsg": "refused"}
+    timeout = {"run": 4, "failed": True, "errno": 28, "errmsg": "timed out"}
+    nomsg = {"run": 5, "failed": True, "errno": 7, "errmsg": None}
+    # libcurl's elapsed time differs by a millisecond run to run; it must not
+    # split one cause into a line per run.
+    slow = {"run": 7, "failed": True, "errno": 28}
+    slow1 = dict(slow, errmsg="Operation timed out after 2001 milliseconds with 0 B")
+    slow2 = dict(slow1, run=8, errmsg=slow1["errmsg"].replace("2001", "2000"))
+    conn = {"run": 9, "failed": True, "errno": 7}
+    conn1 = dict(conn, errmsg="Failed to connect to h:443 after 385 ms: Could not")
+    results = [ok, tls, refused, timeout, dict(refused, run=6), nomsg, slow1, slow2]
+    ce.print_failure_reasons([*results, conn1])
+    assert capsys.readouterr().out.splitlines() == [
+        "",
+        "FAILURE",
+        "  refused  (runs 3, 6)",
+        "  timed out  (run 4)",
+        "  libcurl errno 7  (run 5)",
+        "  Operation timed out after 2000-2001 milliseconds with 0 B  (runs 7, 8)",
+        "  Failed to connect to h:443 after 385 ms: Could not  (run 9)",
+    ]
+    ce.print_failure_reasons([ok, tls])
+    assert capsys.readouterr().out == ""
+
+
 def test_success_row(servers):
     cells = filled(row_cells(run_cli(servers["ok"]).stdout))
     assert cells["HTTP_CODE"] == "200"
