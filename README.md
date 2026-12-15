@@ -134,14 +134,15 @@ For more on assertions, body checks and exit codes, see
 - **Clear empty cells** - dim `n/a` for a phase that doesn't apply, `-` for one
   that's empty, `reused` for a warm connection. [Output](docs/output.md#columns)
 - **Failure markers** - `<DNS-FAIL>`, `<CONN-FAIL>`, `<TLS-FAIL>`, `<TO>` and
-  more, in the column of the phase that failed.
-  [Failure Markers](docs/output.md#failure-markers)
+  more, in the column of the phase that failed, with libcurl's reason printed
+  under the table. [Failure Markers](docs/output.md#failure-markers)
 - **Redirect accounting** - a `REDIRECT` column with count and time.
   [`[REDIRECT]`](docs/what-can-it-find.md#redirect---redirect-chains)
 - **Self-explaining TLS failures** - a `<TLS-FAIL>` prints the cause and the
   offending certificate, no flag or re-run needed.
   [TLS](docs/tls.md#automatic-tls-failure-diagnosis)
-- **TLS inspection** - `--tls-info`, `--cacert`, `-k`. [TLS](docs/tls.md)
+- **TLS inspection** - `--tls-info`, `--cacert`, `-k`, and `--curves` to pick
+  the key-exchange groups offered. [TLS](docs/tls.md)
 - **Percentiles and cold vs warm** - `--stats`, `--reuse`.
   [Percentiles and connection reuse](docs/stats-and-reuse.md)
 - **HTTP/2 and HTTP/3** - `--http2`, `--http2-prior-knowledge`,
