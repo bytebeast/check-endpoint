@@ -984,6 +984,7 @@ def run_once(
     capture_tls_params=False,
     insecure=False,
     cacert=None,
+    curves=None,
     cookie_literal=None,
     cookie_file=None,
     cookie_jar=None,
@@ -1163,6 +1164,8 @@ def run_once(
         curl.setopt(curl.SSL_VERIFYHOST, 2)
         if cacert:
             curl.setopt(curl.CAINFO, cacert)
+    if curves:
+        curl.setopt(curl.SSL_EC_CURVES, curves)
     curl.setopt(curl.USERAGENT, user_agent)
     curl.setopt(
         curl.IPRESOLVE,
@@ -1695,6 +1698,62 @@ def extract_cert_info(curl, negotiated=None):
     return info
 
 
+_ELAPSED_RE = re.compile(r"(after )(\d+)( ms| milliseconds)")
+
+
+def _print_errmsgs(title, failed):
+    end = RESET if USE_COLOR else ""
+    sys.stdout.write("\n" + _col(C_HEADER) + title + end + "\n")
+
+    # Grouped by message, not one line per run: -c 10 against one broken
+    # endpoint is the same sentence ten times. Distinct messages are worth
+    # keeping apart, though - a host that alternates between "expired" and
+    # "unable to get local issuer" is load-balancing across replicas whose
+    # certificates differ, which the table alone cannot show.
+    def _msg(r):
+        return r.get("errmsg") or f"libcurl errno {r['errno']}"
+
+    # libcurl puts the elapsed time in connect and timeout messages, and it
+    # differs by a millisecond run to run, so group with it taken out and
+    # print the range instead.
+    def _key(r):
+        return _ELAPSED_RE.sub(r"\1\3", _msg(r))
+
+    for key in dict.fromkeys(_key(r) for r in failed):
+        group = [r for r in failed if _key(r) == key]
+        msg = _msg(group[0])
+        ms = sorted(int(m[2]) for m in map(_ELAPSED_RE.search, map(_msg, group)) if m)
+        if ms:
+            span = str(ms[0]) if ms[0] == ms[-1] else f"{ms[0]}-{ms[-1]}"
+            msg = _ELAPSED_RE.sub(rf"\g<1>{span}\g<3>", msg, count=1)
+        runs = [str(r["run"]) for r in group]
+        label = f"run {runs[0]}" if len(runs) == 1 else f"runs {', '.join(runs)}"
+        sys.stdout.write(
+            _col(C_ERROR)
+            + f"  {msg}"
+            + end
+            + _col(C_LINENUM)
+            + f"  ({label})"
+            + end
+            + "\n"
+        )
+
+
+def print_failure_reasons(results):
+    """libcurl's own message for every failed run outside the TLS block.
+
+    One marker hides several causes: <CONN-FAIL> is a refused port, a
+    filtered one, or (with --http3-only) a host that does not answer QUIC
+    on UDP at all. The message tells them apart and is already on the
+    result, so print it rather than send the user off to reproduce with
+    curl -v.
+    """
+    failed = [r for r in results if r["failed"] and r["errno"] not in TLS_FAIL_ERRNOS]
+    if failed:
+        _print_errmsgs("FAILURE", failed)
+        sys.stdout.flush()
+
+
 def print_tls_diagnosis(results, cert, cert_already_shown=False):
     """Explain a <TLS-FAIL> run automatically, without being asked.
 
@@ -1712,29 +1771,8 @@ def print_tls_diagnosis(results, cert, cert_already_shown=False):
     failed = [r for r in results if r["errno"] in TLS_FAIL_ERRNOS]
     if not failed:
         return
+    _print_errmsgs("TLS FAILURE", failed)
     end = RESET if USE_COLOR else ""
-    sys.stdout.write("\n" + _col(C_HEADER) + "TLS FAILURE" + end + "\n")
-
-    # Grouped by message, not one line per run: -c 10 against one broken
-    # endpoint is the same sentence ten times. Distinct messages are worth
-    # keeping apart, though - a host that alternates between "expired" and
-    # "unable to get local issuer" is load-balancing across replicas whose
-    # certificates differ, which the table alone cannot show.
-    def _msg(r):
-        return r.get("errmsg") or f"libcurl errno {r['errno']}"
-
-    for msg in dict.fromkeys(_msg(r) for r in failed):
-        runs = [str(r["run"]) for r in failed if _msg(r) == msg]
-        label = f"run {runs[0]}" if len(runs) == 1 else f"runs {', '.join(runs)}"
-        sys.stdout.write(
-            _col(C_ERROR)
-            + f"  {msg}"
-            + end
-            + _col(C_LINENUM)
-            + f"  ({label})"
-            + end
-            + "\n"
-        )
 
     if cert_already_shown:
         # --tls-info already printed the block below; repeating it would
@@ -3405,7 +3443,8 @@ COLOR SCHEME (Catppuccin Mocha - auto-disabled when output is piped)
 FAILURE MARKERS
   <TO>          the request timed out (-t/--timeout exceeded)
   <DNS-FAIL>    DNS resolution failed
-  <CONN-FAIL>   TCP connection was refused/failed
+  <CONN-FAIL>   TCP connection was refused/failed. With --http3-only, also
+                a host that does not answer QUIC on UDP at all
   <TLS-FAIL>    TLS handshake or certificate verification failed. A TLS
                 FAILURE block after the table names the specific cause and
                 prints the offending certificate; no re-run needed
@@ -3424,6 +3463,8 @@ FAILURE MARKERS
   A marker lands in the column of the phase that failed, so the column is
   half the diagnosis: <TO> in TCP_CONNECT (packets silently dropped) is a
   different problem from <TO> in 1ST_BYTE (the backend never answered).
+  The other half is libcurl's own message, which a FAILURE block after
+  the table prints for every failed run (TLS has its own block, above).
 
 CPU THROTTLING
   On Linux, each run reads nr_throttled from the cgroup's cpu.stat before
@@ -4381,6 +4422,20 @@ NOTE ON -p/-P (IP pinning)
         ),
     )
     parser.add_argument(
+        "--curves",
+        default=None,
+        metavar="LIST",
+        help=(
+            "key-exchange groups to offer in the TLS or QUIC handshake, "
+            "colon-separated, in the TLS backend's names (like curl --curves; "
+            "OpenSSL: X25519MLKEM768:X25519). A post-quantum key share makes "
+            "the ClientHello span two packets; compare against --curves X25519 "
+            "to see whether that size is what a slow or failing handshake "
+            "trips on. An unknown name fails the run rather than the command. "
+            "Not available on Schannel (PyPI's Windows wheel)"
+        ),
+    )
+    parser.add_argument(
         "-S",
         "--stream",
         action="store_true",
@@ -4730,6 +4785,21 @@ NOTE ON -p/-P (IP pinning)
     if args.cacert and not os.path.isfile(args.cacert):
         sys.stderr.write(f"error: --cacert file not found: {args.cacert}\n")
         sys.exit(2)
+    if args.curves is not None:
+        # Some TLS backends (Schannel, which PyPI's Windows wheel uses) cannot
+        # pick groups and libcurl refuses the option itself, so ask now
+        # rather than crash on the first request. Names are not checked here;
+        # only the handshake knows them.
+        try:
+            pycurl.Curl().setopt(pycurl.SSL_EC_CURVES, args.curves)
+        except pycurl.error:
+            sys.stderr.write(
+                "error: --curves is not supported by this libcurl's TLS backend.\n\n"
+                "Schannel, which PyPI's Windows pycurl wheel uses, cannot choose\n"
+                "key-exchange groups; an OpenSSL-based libcurl can. Diagnose:\n"
+                '  python3 -c "import pycurl; print(pycurl.version)"\n'
+            )
+            sys.exit(2)
     if args.insecure:
         # stderr, so it stays out of piped table output but is impossible to
         # miss interactively. This tool's output gets handed to other people as
@@ -4940,6 +5010,7 @@ NOTE ON -p/-P (IP pinning)
                 capture_tls_params=args.tls_info and not quiet,
                 insecure=args.insecure,
                 cacert=args.cacert,
+                curves=args.curves,
                 cookie_literal=cookie_literal,
                 cookie_file=cookie_file,
                 cookie_jar=args.cookie_jar,
@@ -5005,6 +5076,7 @@ NOTE ON -p/-P (IP pinning)
     # Unconditional: a handshake failure is exactly the case where the user
     # did not know to ask for --tls-info in advance.
     print_tls_diagnosis(results, cert, cert_already_shown=args.tls_info)
+    print_failure_reasons(results)
     if args.show_headers:
         print_headers_block(results)
     if args.show_cookies:

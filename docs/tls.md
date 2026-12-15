@@ -133,3 +133,27 @@ falling back to the system store and quietly verifying against something else.
 See the warning under [Failure Markers](output.md#failure-markers) for what `-k` does to
 the output.
 
+## Key-exchange groups (`--curves`)
+
+`--curves` sets which key-exchange groups the client offers, as a
+colon-separated list in the TLS backend's names, the same as curl's `--curves`.
+With OpenSSL 3.5 the default offers a post-quantum `X25519MLKEM768` key share
+(1216 bytes) alongside `x25519`, which pushes the ClientHello past one QUIC
+packet and one TCP segment. When a handshake is slow or fails in a way the
+server's other clients don't see, compare the default against a classic group:
+
+```bash
+./check-endpoint -c 10 --http3-only https://example.com/
+./check-endpoint -c 10 --http3-only --curves X25519 https://example.com/
+```
+
+If the bimodal or failing `TLS_HANDSHAKE` goes away with `X25519`, something on
+the path is losing the second packet of the larger ClientHello. Offering only
+`X25519MLKEM768` tells you whether the server supports it. `--tls-info` shows
+the group that was actually negotiated.
+
+A name the backend does not know fails each run, not the command, with
+libcurl's reason in the `FAILURE` block under the table. A backend that cannot
+choose groups at all, such as Schannel in PyPI's Windows wheel, is an argument
+error (exit 2) before any request is made.
+
