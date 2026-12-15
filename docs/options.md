@@ -48,6 +48,7 @@ prints the same reference plus longer notes.
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-k` / `--insecure`                             | Skip TLS certificate verification (curl's `-k`). Timings stay accurate, but the whole `<TLS-FAIL>` family stops being reported - see the warning under [Failure Markers](output.md#failure-markers)             |
 | `--cacert FILE`                                 | Verify against `FILE` instead of the system trust store. Keeps verification **on**, so use this rather than `-k` for endpoints behind a private CA. Mutually exclusive with `-k`                       |
+| `--curves LIST`                                 | Key-exchange groups to offer in the TLS or QUIC handshake, colon-separated, in the TLS backend's names (curl's `--curves`). See [Key-exchange groups](tls.md#key-exchange-groups---curves) |
 | `--tls-info`                                    | After the run, print TLS certificate details (issuer, expiry with days left, SANs) and the negotiated TLS version, cipher and key exchange group. A `<TLS-FAIL>` prints the certificate on its own    |
 
 ## [Streaming](streaming.md)

@@ -984,6 +984,7 @@ def run_once(
     capture_tls_params=False,
     insecure=False,
     cacert=None,
+    curves=None,
     cookie_literal=None,
     cookie_file=None,
     cookie_jar=None,
@@ -1163,6 +1164,8 @@ def run_once(
         curl.setopt(curl.SSL_VERIFYHOST, 2)
         if cacert:
             curl.setopt(curl.CAINFO, cacert)
+    if curves:
+        curl.setopt(curl.SSL_EC_CURVES, curves)
     curl.setopt(curl.USERAGENT, user_agent)
     curl.setopt(
         curl.IPRESOLVE,
@@ -4419,6 +4422,20 @@ NOTE ON -p/-P (IP pinning)
         ),
     )
     parser.add_argument(
+        "--curves",
+        default=None,
+        metavar="LIST",
+        help=(
+            "key-exchange groups to offer in the TLS or QUIC handshake, "
+            "colon-separated, in the TLS backend's names (like curl --curves; "
+            "OpenSSL: X25519MLKEM768:X25519). A post-quantum key share makes "
+            "the ClientHello span two packets; compare against --curves X25519 "
+            "to see whether that size is what a slow or failing handshake "
+            "trips on. An unknown name fails the run rather than the command. "
+            "Not available on Schannel (PyPI's Windows wheel)"
+        ),
+    )
+    parser.add_argument(
         "-S",
         "--stream",
         action="store_true",
@@ -4768,6 +4785,21 @@ NOTE ON -p/-P (IP pinning)
     if args.cacert and not os.path.isfile(args.cacert):
         sys.stderr.write(f"error: --cacert file not found: {args.cacert}\n")
         sys.exit(2)
+    if args.curves is not None:
+        # Some TLS backends (Schannel, which PyPI's Windows wheel uses) cannot
+        # pick groups and libcurl refuses the option itself, so ask now
+        # rather than crash on the first request. Names are not checked here;
+        # only the handshake knows them.
+        try:
+            pycurl.Curl().setopt(pycurl.SSL_EC_CURVES, args.curves)
+        except pycurl.error:
+            sys.stderr.write(
+                "error: --curves is not supported by this libcurl's TLS backend.\n\n"
+                "Schannel, which PyPI's Windows pycurl wheel uses, cannot choose\n"
+                "key-exchange groups; an OpenSSL-based libcurl can. Diagnose:\n"
+                '  python3 -c "import pycurl; print(pycurl.version)"\n'
+            )
+            sys.exit(2)
     if args.insecure:
         # stderr, so it stays out of piped table output but is impossible to
         # miss interactively. This tool's output gets handed to other people as
@@ -4978,6 +5010,7 @@ NOTE ON -p/-P (IP pinning)
                 capture_tls_params=args.tls_info and not quiet,
                 insecure=args.insecure,
                 cacert=args.cacert,
+                curves=args.curves,
                 cookie_literal=cookie_literal,
                 cookie_file=cookie_file,
                 cookie_jar=args.cookie_jar,

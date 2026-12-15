@@ -447,6 +447,27 @@ def test_tls_info_shows_negotiated_parameters(servers):
     assert expected in tls, r.stdout
 
 
+def _curves_supported():
+    try:
+        pycurl.Curl().setopt(pycurl.SSL_EC_CURVES, "X25519")
+    except pycurl.error:
+        return False
+    return True
+
+
+# Schannel (PyPI's Windows wheel) refuses SSL_EC_CURVES outright.
+@pytest.mark.skipif(not _curves_supported(), reason="TLS backend cannot pick groups")
+def test_curves_reaches_handshake(servers):
+    ok = run_cli("-k", "--curves", "X25519", servers["tls_bad_cert"])
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert filled(row_cells(ok.stdout))["HTTP_CODE"] == "200"
+    # A group no backend knows only fails once libcurl tries to use it, so a
+    # failed run proves the list was handed to the handshake, not dropped.
+    bad = run_cli("-k", "--curves", "no-such-group", servers["tls_bad_cert"])
+    assert bad.returncode == 3, bad.stdout + bad.stderr
+    assert "FAILURE\n" in bad.stdout, bad.stdout
+
+
 @pytest.mark.parametrize(
     "negotiated,captured,expected",
     [
@@ -705,6 +726,30 @@ def test_http3_only_refused_without_libcurl_support():
     )
     assert r.returncode == 2
     assert "not built with HTTP/3" in r.stderr
+
+
+def test_curves_refused_without_backend_support():
+    code = (
+        "import importlib.machinery, importlib.util, sys\n"
+        "loader = importlib.machinery.SourceFileLoader('ce', sys.argv[1])\n"
+        "spec = importlib.util.spec_from_file_location('ce', sys.argv[1], loader=loader)\n"
+        "ce = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(ce)\n"
+        "class Schannel:\n"
+        "    def setopt(self, opt, value):\n"
+        "        raise ce.pycurl.error(4, 'not built-in')\n"
+        "ce.pycurl.Curl = Schannel\n"
+        "sys.argv = ['check-endpoint', '--curves', 'X25519', 'https://example.test/']\n"
+        "ce.main()\n"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", code, str(SCRIPT)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert r.returncode == 2, r.stderr
+    assert "--curves" in r.stderr and "Traceback" not in r.stderr, r.stderr
 
 
 @pytest.mark.skipif(not ce._HAS_HTTP3, reason="libcurl built without HTTP/3")
