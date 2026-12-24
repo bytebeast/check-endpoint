@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.0 (2026-12-24)
+
+### Features
+
+- **completions**: add bash and zsh shell completion
+
+### Documentation
+
+- list --curves and failure reasons in the features
+- regenerate failure-markers screenshot with FAILURE block
+- reword README intro to mention AI assistance
+
+<!-- also in this release: build -->
+
 ## v4.2.0 (2026-12-15)
 
 ### Features
