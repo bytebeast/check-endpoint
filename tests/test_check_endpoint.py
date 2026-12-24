@@ -4,6 +4,7 @@ Needs pycurl (and openssl on PATH for the TLS test). Every network test talks
 to a throwaway server on 127.0.0.1, so nothing leaves the machine.
 """
 
+import argparse
 import base64
 import importlib.machinery
 import importlib.util
@@ -11,6 +12,7 @@ import io
 import json
 import os
 import re
+import shutil
 import socket
 import ssl
 import subprocess
@@ -1869,3 +1871,80 @@ def test_site_timeline_matches_images_copy():
     assert (root / "site" / "curl-timeline.svg").read_bytes() == (
         root / "images" / "curl-timeline.svg"
     ).read_bytes()
+
+
+# ------------------------------------------------------------ completions
+
+COMPLETIONS = SCRIPT.parent / "contrib" / "completions"
+BASH_COMPLETION = COMPLETIONS / "check-endpoint.bash"
+ZSH_COMPLETION = COMPLETIONS / "_check-endpoint"
+
+
+def _real_parser(monkeypatch):
+    # The parser is built inside main(), so stop main at parse_args and keep it.
+    class Stop(Exception):
+        pass
+
+    def grab(self, *args, **kwargs):
+        grab.parser = self
+        raise Stop
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", grab)
+    with pytest.raises(Stop):
+        ce.main()
+    return grab.parser
+
+
+@pytest.mark.parametrize("path", [BASH_COMPLETION, ZSH_COMPLETION], ids=["bash", "zsh"])
+def test_completion_covers_every_flag_and_choice(monkeypatch, path):
+    parser = _real_parser(monkeypatch)
+    text = path.read_text()
+    missing = []
+    for action in parser._actions:
+        for flag in action.option_strings:
+            if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", text):
+                missing.append(flag)
+        for choice in action.choices or ():
+            if not re.search(rf"(?<![\w-]){re.escape(choice)}(?![\w-])", text):
+                missing.append(f"{action.option_strings[-1]} {choice}")
+    assert not missing, f"{path.name} is missing: {missing}"
+
+
+def _bash_complete(*words):
+    script = (
+        f"source {str(BASH_COMPLETION)!r}\n"
+        'COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1))\n'
+        "_check_endpoint\n"
+        'printf "%s\\n" "${COMPREPLY[@]}"\n'
+    )
+    out = subprocess.run(
+        ["bash", "-c", script, "bash", "check-endpoint", *words],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return sorted(out.split())
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or not shutil.which("bash"), reason="needs bash"
+)
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        (["--capture-o"], ["--capture-on"]),
+        (["--max-t"], ["--max-tcp", "--max-tls", "--max-total", "--max-ttfb"]),
+        (["-a", "cu"], ["curl", "curl-browser"]),
+        (["--capture-on", ""], ["all", "assert", "error", "failed", "never"]),
+        (["--capture-format", ""], ["json", "out"]),
+        (["-c", ""], []),
+        (["https://exa"], []),
+    ],
+)
+def test_bash_completion(words, expected):
+    assert _bash_complete(*words) == expected
+
+
+@pytest.mark.skipif(not shutil.which("zsh"), reason="needs zsh")
+def test_zsh_completion_parses():
+    subprocess.run(["zsh", "-n", str(ZSH_COMPLETION)], check=True)

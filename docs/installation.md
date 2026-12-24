@@ -108,6 +108,32 @@ line lists `nghttp2` when `--http2` will work and `nghttp3` when `--http3-only`
 will. Check here rather than with `curl --version`: a wheel brings its own
 libcurl, so the system curl can differ from the one the script loads.
 
+### Shell completion
+
+Bash and zsh completion scripts live in
+[`contrib/completions/`](https://github.com/bytebeast/check-endpoint/tree/main/contrib/completions).
+They complete every flag, the `-a`, `--capture-on` and `--capture-format`
+choices, and filenames for `--cacert`, `-b` and `-j`. Homebrew installs both for
+you; from a clone:
+
+```bash
+# bash: needs the bash-completion package for the per-user directory,
+# otherwise source the file from ~/.bashrc instead
+mkdir -p ~/.local/share/bash-completion/completions
+cp contrib/completions/check-endpoint.bash \
+  ~/.local/share/bash-completion/completions/check-endpoint
+
+# zsh: any directory on $fpath, added before compinit runs in ~/.zshrc
+mkdir -p ~/.zsh/completions
+cp contrib/completions/_check-endpoint ~/.zsh/completions/
+# then in ~/.zshrc: fpath=(~/.zsh/completions $fpath)
+```
+
+With Homebrew and zsh, Homebrew's `share/zsh/site-functions` has to be on
+`$fpath` before `compinit`. Homebrew's own zsh does that already; for the zsh
+macOS ships, see
+[Homebrew's shell completion docs](https://docs.brew.sh/Shell-Completion).
+
 ---
 
 ## Platform Notes
