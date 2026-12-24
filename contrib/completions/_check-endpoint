@@ -1,0 +1,61 @@
+#compdef check-endpoint
+#
+# zsh completion for check-endpoint
+#
+# Install: copy this file into a directory on $fpath (for example
+# ~/.zsh/completions, with `fpath=(~/.zsh/completions $fpath)` before
+# `compinit` in ~/.zshrc).
+
+local ip='(-4 --ipv4 -6 --ipv6)'
+local http='(--http2 --http2-prior-knowledge --http3-only)'
+
+_arguments -s -S \
+  '(- *)'{-h,--help}'[show help and exit]' \
+  '(-c --count)'{-c+,--count=}'[number of requests to perform]:count' \
+  '(-t --timeout)'{-t+,--timeout=}'[total per-request timeout in seconds]:seconds' \
+  "$ip"{-4,--ipv4}'[force IPv4 resolution]' \
+  "$ip"{-6,--ipv6}'[force IPv6 resolution]' \
+  "$http"'--http2[request HTTP/2 via ALPN]' \
+  "$http"'--http2-prior-knowledge[send HTTP/2 on plain http:// (h2c)]' \
+  "$http"'--http3-only[request HTTP/3 over QUIC, no TCP fallback]' \
+  '(-a --user-agent)'{-a+,--user-agent=}'[send a baked-in User-Agent]:alias:(chrome curl curl-browser edge firefox googlebot pycurl safari)' \
+  '*'{-H+,--header=}'[custom request header]:header (Key\: Value)' \
+  '(-d --data)'{-d+,--data=}'[request body, sent as POST (@file to read a file)]:data' \
+  '(-X --request)'{-X+,--request=}'[force a specific HTTP method]:method' \
+  '(-F --force-dns)'{-F,--force-dns}'[re-resolve DNS on every redirect hop]' \
+  '--reuse[keep the connection open between -c runs]' \
+  '(-p --pin-ip)'{-p+,--pin-ip=}'[pin every request to this IP]:IP' \
+  '(-P --auto-pin)'{-P,--auto-pin}'[resolve once and pin all repeats to that IP]' \
+  '(-k --insecure)'{-k,--insecure}'[skip TLS certificate verification]' \
+  '--cacert=[verify against this CA bundle]:CA bundle:_files' \
+  '--curves=[key-exchange groups to offer, colon-separated]:groups' \
+  '(-S --stream)'{-S,--stream}'[time every chunk as it arrives]' \
+  '(-b --cookie)'{-b+,--cookie=}'[cookie string or cookie file to send]:cookie data or file:_files' \
+  '(-j --cookie-jar)'{-j+,--cookie-jar=}'[write cookies to FILE after the run]:cookie jar:_files' \
+  '--no-color[disable colored output]' \
+  '--show-cookies[print every cookie sent or received]' \
+  '--stats[print a percentile summary across runs]' \
+  '--tls-info[print TLS certificate and handshake details]' \
+  '--show-headers[print selected response headers and cache HIT/MISS]' \
+  '--server-hints[summarise server/edge/CDN identifying headers]' \
+  '*--capture-header=[show this response header per request]:header name' \
+  '--full-cdn[show full comma-chained CDN headers]' \
+  '--prometheus[run as a Prometheus exporter daemon]' \
+  '--prometheus-port=[port for the exporter]:port' \
+  '--prometheus-bind=[bind address for the exporter]:address' \
+  '--capture-on=[record runs to disk]::when:(never all failed assert error)' \
+  '--capture-dir=[parent directory for captures]:directory:_directories' \
+  '--capture-format=[file format for captured runs]:format:(out json)' \
+  '--capture-body-limit=[max response body bytes to record per run]:size' \
+  '--capture-no-body[record everything but the response body]' \
+  '--capture-secrets[do not redact secrets in captures]' \
+  '--assert-status=[fail if the HTTP status is not CODE]:status code' \
+  '--max-total=[fail if TOTAL TIME exceeds DUR]:duration' \
+  '--max-ttfb=[fail if time to first byte exceeds DUR]:duration' \
+  '--max-dns=[fail if the DNS phase exceeds DUR]:duration' \
+  '--max-tcp=[fail if the TCP CONNECT phase exceeds DUR]:duration' \
+  '--max-tls=[fail if the TLS HANDSHAKE phase exceeds DUR]:duration' \
+  '--max-download=[fail if BODY DL exceeds DUR]:duration' \
+  '--expect-body=[fail if the body does not contain STR]:string' \
+  '--expect-regex=[fail if the body does not match RE]:regex' \
+  '1:URL:_urls'
