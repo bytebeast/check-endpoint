@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.4.0 (2026-12-28)
+
+### Features
+
+- **exporter**: add info and start-time metrics and Grafana dashboard
+
+### Bug Fixes
+
+- redact -d bodies and URL credentials in shared output
+
 ## v4.3.0 (2026-12-24)
 
 ### Features
