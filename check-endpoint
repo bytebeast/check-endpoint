@@ -2488,7 +2488,10 @@ def build_prometheus_text(url, results, cert, counters=None, reuse=False):
     off what this scrape happened to see, so the label set never flips
     between scrapes."""
     host = url_host_port(url)[0] or ""
-    labels = f'url="{_prom_escape(url)}",host="{_prom_escape(host)}"'
+    # Every series carries the url label, so credentials in it would reach
+    # anyone who can query Prometheus.
+    shown = _redact_url_userinfo(url)
+    labels = f'url="{_prom_escape(shown)}",host="{_prom_escape(host)}"'
     ok = [r for r in results if not r["failed"]]
     last = ok[-1] if ok else None
     most_recent = results[-1] if results else None
@@ -2859,6 +2862,21 @@ def parse_size(s):
     return int(value * mult)
 
 
+# Userinfo in a URL argument (https://user:pass@host/). Anchored at the start
+# so an @ further along, such as ?next=http://a@b in the query, is left alone.
+_URL_USERINFO = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/?#\s]*@")
+
+
+def _redact_url_userinfo(value):
+    return _URL_USERINFO.sub(rf"\g<1>{REDACTED}@", value)
+
+
+def _redact_data_arg(value):
+    """Redact a -d body unless it is an @file reference, whose path is useful
+    and holds no secret itself (the same rule as -b cookie files)."""
+    return value if value.startswith("@") else REDACTED
+
+
 def _redact_header_arg(value):
     """Redact the value half of a 'Name: secret' header argument, keeping the
     header name visible so the command still reads correctly."""
@@ -2913,7 +2931,21 @@ def build_command_statement(argv, redact=True):
             i += 1
             continue
 
-        parts.append(arg)
+        # Request bodies: -d x / --data x / --data=x / -dx
+        if arg in ("-d", "--data") and nxt is not None:
+            parts.extend([arg, _redact_data_arg(nxt)])
+            i += 2
+            continue
+        if arg.startswith("--data="):
+            parts.append("--data=" + _redact_data_arg(arg[len("--data=") :]))
+            i += 1
+            continue
+        if arg.startswith("-d") and len(arg) > 2:
+            parts.append("-d" + _redact_data_arg(arg[2:]))
+            i += 1
+            continue
+
+        parts.append(_redact_url_userinfo(arg))
         i += 1
 
     return " ".join(shlex.quote(p) for p in parts)
@@ -3050,7 +3082,8 @@ class CaptureWriter:
         if self.redact:
             lines += [
                 "# note: values of sensitive arguments (Authorization and similar",
-                f"#       headers, literal -b cookie data) are shown as '{REDACTED}'.",
+                "#       headers, literal -b cookie data, -d bodies, URL",
+                f"#       credentials) are shown as '{REDACTED}'.",
                 "#       Re-run with --capture-secrets to record them verbatim.",
                 "",
             ]
@@ -4118,8 +4151,9 @@ ANALYSIS, CHECKS, AND EXPORT
                                accepts 512, 256K, 1M, 2MB)
       --capture-no-body        record timings/status/headers but no body
       --capture-secrets        write the command verbatim; by default
-                               Authorization-style header values and literal
-                               -b cookie data are recorded as <redacted>,
+                               Authorization-style header values, literal
+                               -b cookie data, -d bodies (not @file) and
+                               URL credentials are recorded as <redacted>,
                                since capture files get shared
 
     Capture does not affect the timing numbers. The directory is created
@@ -4627,8 +4661,9 @@ NOTE ON -p/-P (IP pinning)
         dest="capture_secrets",
         action="store_true",
         help="write the command statement verbatim. By default the values of "
-        "Authorization-style headers and literal -b cookie data are replaced "
-        "with '<redacted>', since capture files get shared",
+        "Authorization-style headers, literal -b cookie data, -d bodies (not "
+        "@file) and URL credentials are replaced with '<redacted>', since "
+        "capture files get shared",
     )
 
     # ── assertions / thresholds (exit non-zero on any breach) ──────────

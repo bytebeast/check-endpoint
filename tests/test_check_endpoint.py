@@ -1274,6 +1274,23 @@ def test_parse_size_rejects(text):
         # A cookie file path is useful and holds no secret itself.
         (["ce", "-b", "jar.txt"], "ce -b jar.txt"),
         (["ce", "--cookie=s=1"], "ce '--cookie=<redacted>'"),
+        (["ce", "-d", "token=s3cret"], "ce -d '<redacted>'"),
+        (["ce", "--data", '{"pw":"x"}'], "ce --data '<redacted>'"),
+        (["ce", "--data=a=1"], "ce '--data=<redacted>'"),
+        (["ce", "-da=1"], "ce '-d<redacted>'"),
+        # Like a cookie file: the path is useful, the secret is in the file.
+        (["ce", "-d", "@body.json"], "ce -d @body.json"),
+        (["ce", "--data=@body.json"], "ce --data=@body.json"),
+        (
+            ["ce", "https://user:p@ss@example.com/x?q=1"],
+            "ce 'https://<redacted>@example.com/x?q=1'",
+        ),
+        (["ce", "http://tok@example.com"], "ce 'http://<redacted>@example.com'"),
+        # An @ after the host is not userinfo.
+        (
+            ["ce", "https://example.com/u@x?to=http://a@b"],
+            "ce 'https://example.com/u@x?to=http://a@b'",
+        ),
     ],
 )
 def test_command_statement_redacts_secrets(argv, expected):
@@ -1683,6 +1700,12 @@ def test_metrics_without_reuse_have_no_connection_label():
     text = ce.build_prometheus_text("http://x/", _reuse_results(), None)
     assert "connection=" not in text
     assert "check_endpoint_scrape_reused_probes" not in text
+
+
+def test_url_label_drops_credentials():
+    text = ce.build_prometheus_text("https://user:s3cret@x.test/p", [_res()], None)
+    assert "s3cret" not in text
+    assert 'url="https://<redacted>@x.test/p",host="x.test"' in text
 
 
 def test_cpu_throttle_metric_only_when_cgroup_readable():

@@ -67,7 +67,8 @@ Every scrape runs `-c` probes (default 1) and exposes:
 > most recent probe, as documented; before, it stayed `1` if any probe in the
 > scrape succeeded.
 
-All series are labeled `url` and `host`. The server answers metrics on **any**
+All series are labeled `url` and `host`, with credentials in the URL shown as
+`<redacted>`. The server answers metrics on **any**
 path except `/healthz`; `/metrics` is used by convention. Every metrics request
 runs a probe, so point liveness and readiness checks at `/healthz`, which
 answers `200` without touching the target.
