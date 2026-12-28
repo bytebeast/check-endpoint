@@ -33,6 +33,10 @@ with `-d`), `check_endpoint_http_response_code`,
 `check_endpoint_response_bytes`, (over HTTPS) `check_endpoint_tls_expiry_days`,
 `check_endpoint_tls_verification_disabled`, and (when a cgroup CPU quota is
 readable) `check_endpoint_scrape_cpu_throttled_periods`.
+`check_endpoint_exporter_info` carries the exporter's version and its command
+line as labels (auth headers, cookie literals, `-d` bodies and URL credentials
+redacted), so a dashboard can show how each target is probed, and
+`check_endpoint_exporter_start_time_seconds` marks when it started.
 
 **Cold vs warm in the exporter:** with `--reuse` and `-c 2` or more, each
 scrape opens one connection, sends the rest of its probes on it, and closes it
@@ -66,5 +70,5 @@ check_endpoint_tls_verification_disabled == 1
 manifests live in
 **[contrib/check-endpoint-exporter](../contrib/check-endpoint-exporter/README.md)**,
 together with instructions for wiring it into Prometheus (via a ServiceMonitor
-or scrape annotations) and example alert rules.
+or scrape annotations), a Grafana dashboard, and example alert rules.
 

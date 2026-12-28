@@ -2476,7 +2476,9 @@ def _prom_escape(s):
 PERCENTILE_FLOORS = {50: 2, 90: 10, 95: 20, 99: 100}
 
 
-def build_prometheus_text(url, results, cert, counters=None, reuse=False):
+def build_prometheus_text(
+    url, results, cert, counters=None, reuse=False, args=None, start_time=None
+):
     """Build an OpenMetrics/text-exposition string from one probe cycle:
     check_endpoint_up, the last successful run's per-phase *_seconds gauges,
     aggregate total-time percentiles (when -c > 1), response code/bytes, and
@@ -2486,7 +2488,12 @@ def build_prometheus_text(url, results, cert, counters=None, reuse=False):
     connection="new"|"reused" label instead, one series each, because a
     cold and a warm probe measure different things. Keyed off the flag, not
     off what this scrape happened to see, so the label set never flips
-    between scrapes."""
+    between scrapes.
+
+    args is the exporter's own (redacted) command line, published on
+    check_endpoint_exporter_info so a dashboard can show how each target is
+    being probed. start_time (Unix seconds) lets a dashboard tell a real
+    restart from a failed scrape, which also drops every series for a while."""
     host = url_host_port(url)[0] or ""
     # Every series carries the url label, so credentials in it would reach
     # anyone who can query Prometheus.
@@ -2510,6 +2517,21 @@ def build_prometheus_text(url, results, cert, counters=None, reuse=False):
 
     # Previously "up" was 1 whenever ANY probe in the scrape succeeded, which
     # contradicted its own help text when the last of several probes failed.
+    if args is not None:
+        emit(
+            "check_endpoint_exporter_info",
+            "Always 1; labels carry the exporter version and its command line",
+            1,
+            extra_labels=(
+                f'version="{_prom_escape(APP_VERSION)}",args="{_prom_escape(args)}"'
+            ),
+        )
+    if start_time is not None:
+        emit(
+            "check_endpoint_exporter_start_time_seconds",
+            "Unix time the exporter process started",
+            f"{start_time:.3f}",
+        )
     up = 1 if most_recent is not None and not most_recent["failed"] else 0
     emit("check_endpoint_up", "1 if the most recent probe succeeded, else 0", up)
     if not up and most_recent is not None:
@@ -2725,6 +2747,8 @@ class _MetricsHandler(BaseHTTPRequestHandler):
                 cert,
                 counters=snapshot,
                 reuse=self.server.reuse,
+                args=self.server.probe_args,
+                start_time=self.server.start_time,
             ).encode("utf-8")
             status = 200
         except Exception as exc:  # never let a scrape crash the server
@@ -2751,7 +2775,7 @@ class _MetricsHandler(BaseHTTPRequestHandler):
         )
 
 
-def serve_prometheus(bind, port, url, probe_fn, reuse=False):
+def serve_prometheus(bind, port, url, probe_fn, reuse=False, args=None):
     """Block serving the Prometheus exporter until Ctrl+C. Each scrape calls
     probe_fn() to run a fresh probe cycle and returns the resulting metrics."""
     httpd = ThreadingHTTPServer((bind, port), _MetricsHandler)
@@ -2759,6 +2783,8 @@ def serve_prometheus(bind, port, url, probe_fn, reuse=False):
     httpd.probe_fn = probe_fn
     httpd.probe_url = url
     httpd.reuse = reuse
+    httpd.probe_args = args
+    httpd.start_time = time.time()
     httpd.counters = {"requests": 0, "failures": 0}
     httpd.counter_lock = threading.Lock()
     shown = bind or "0.0.0.0"
@@ -5081,6 +5107,11 @@ NOTE ON -p/-P (IP pinning)
             args.url,
             lambda: run_probe_cycle(quiet=True, want_cert=True),
             reuse=args.reuse,
+            # Redacted: label values are readable by anyone with Prometheus
+            # access, so secrets in the command line must not land there.
+            args=build_command_statement(
+                [os.path.basename(sys.argv[0]), *sys.argv[1:]]
+            ),
         )
         return
 

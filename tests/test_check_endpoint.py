@@ -1702,10 +1702,67 @@ def test_metrics_without_reuse_have_no_connection_label():
     assert "check_endpoint_scrape_reused_probes" not in text
 
 
+def test_exporter_info_carries_version_and_args():
+    plain = _metrics(ce.build_prometheus_text("http://x/", [_res()], None))
+    assert "check_endpoint_exporter_info" not in plain
+    args = ce.build_command_statement(
+        ["check-endpoint", "-H", "Authorization: Bearer s3cret", "-c", "5", "http://x/"]
+    )
+    m = _metrics(ce.build_prometheus_text("http://x/", [_res()], None, args=args))
+    name, value = m["check_endpoint_exporter_info"]
+    assert value == "1"
+    assert f'version="{ce.APP_VERSION}"' in name
+    assert "s3cret" not in name
+    assert (
+        "args=\"check-endpoint -H 'Authorization: <redacted>' -c 5 http://x/\"" in name
+    )
+
+
+def test_exporter_start_time_only_when_given():
+    plain = _metrics(ce.build_prometheus_text("http://x/", [_res()], None))
+    assert "check_endpoint_exporter_start_time_seconds" not in plain
+    m = _metrics(
+        ce.build_prometheus_text("http://x/", [_res()], None, start_time=1767000000.5)
+    )
+    assert m["check_endpoint_exporter_start_time_seconds"][1] == "1767000000.500"
+
+
 def test_url_label_drops_credentials():
     text = ce.build_prometheus_text("https://user:s3cret@x.test/p", [_res()], None)
     assert "s3cret" not in text
     assert 'url="https://<redacted>@x.test/p",host="x.test"' in text
+
+
+DASHBOARD = (
+    SCRIPT.parent
+    / "contrib/check-endpoint-exporter/helm/check-endpoint-exporter"
+    / "dashboards/check-endpoint.json"
+)
+
+
+def test_dashboard_only_queries_metrics_the_exporter_emits():
+    # A renamed or dropped metric otherwise leaves a silently empty panel.
+    phases = dict.fromkeys(
+        ("dns", "tcp", "tls", "pretransfer", "upload", "ttfb", "download"), 0.01
+    )
+    cold = {**_res(), "phases": {**phases, "total": 0.1}, "cpu_throttled": 0}
+    warm = [{**_res(total=0.01), "reused": True} for _ in range(100)]
+    failed = _res(failed=True, marker="<TO>")
+    text = ce.build_prometheus_text(
+        "https://x/",
+        [cold, *warm, failed],
+        {"days_left": 30},
+        counters={"requests": 1, "failures": 0},
+        reuse=True,
+        args="check-endpoint https://x/",
+        start_time=1.0,
+    )
+    emitted = {ln.split()[2] for ln in text.splitlines() if ln.startswith("# TYPE")}
+    queried = set(re.findall(r"check_endpoint_[a-z0-9_]+", DASHBOARD.read_text()))
+    # Panels for the reuse, upload, cert and throttle series are deliberately
+    # included, so the fixture above has to make every one of them appear.
+    assert len(queried) > 15
+    assert queried <= emitted, sorted(queried - emitted)
 
 
 def test_cpu_throttle_metric_only_when_cgroup_readable():
@@ -1861,6 +1918,10 @@ def test_exporter_counters_accumulate_across_scrapes(servers):
     assert m["check_endpoint_requests_total"][1] == "2"
     assert m["check_endpoint_failures_total"][1] == "2"
     assert m["check_endpoint_up"][1] == "0"
+    assert 'args="check-endpoint ' in m["check_endpoint_exporter_info"][0]
+    started = float(m["check_endpoint_exporter_start_time_seconds"][1])
+    assert time.time() - 120 < started <= time.time()
+    assert "--prometheus-bind 127.0.0.1" in m["check_endpoint_exporter_info"][0]
 
 
 @needs_upload

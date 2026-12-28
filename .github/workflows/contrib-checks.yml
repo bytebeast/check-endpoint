@@ -151,6 +151,7 @@ jobs:
           helm template ce "$CHART" > /tmp/rendered/default.yaml
           helm template ce "$CHART" \
             --set serviceMonitor.enabled=true \
+            --set grafanaDashboard.enabled=true \
             > /tmp/rendered/all.yaml
           wc -l /tmp/rendered/*.yaml
 
