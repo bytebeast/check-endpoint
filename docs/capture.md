@@ -192,9 +192,10 @@ conditional. Use `--capture-no-body` if that buffering isn't worth it to you.
 shell-quoted command. Since these files get attached to tickets and handed to
 other people - the same way this tool's table output already is - the values of
 `Authorization`-style headers (`authorization`, `x-api-key`, `x-auth-token`,
-`cookie`, and similar) and literal `-b` cookie data are written as `<redacted>` by
-default. A `-b` *filename* is left visible, since the path is useful and the secret
-lives in the file rather than the argument. Pass `--capture-secrets` to record the
+`cookie`, and similar), literal `-b` cookie data, `-d` request bodies and
+credentials in a URL (`https://user:pass@host/`) are written as `<redacted>` by
+default. A `-b` *filename* and a `-d @file` reference are left visible, since the
+path is useful and the secret lives in the file rather than the argument. Pass `--capture-secrets` to record the
 command verbatim when the capture is staying local and exact reproduction matters
 more.
 

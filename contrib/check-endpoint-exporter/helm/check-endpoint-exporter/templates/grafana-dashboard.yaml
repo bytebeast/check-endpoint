@@ -1,0 +1,14 @@
+{{- if .Values.grafanaDashboard.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "check-endpoint-exporter.fullname" . }}-dashboard
+  labels:
+    {{- include "check-endpoint-exporter.labels" . | nindent 4 }}
+    {{- with .Values.grafanaDashboard.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+data:
+  check-endpoint.json: |-
+{{ .Files.Get "dashboards/check-endpoint.json" | trimSuffix "\n" | indent 4 }}
+{{- end }}

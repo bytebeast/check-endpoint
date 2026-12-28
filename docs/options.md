@@ -94,7 +94,7 @@ prints the same reference plus longer notes.
 | `--capture-format FMT`                          | File format for captured runs: `out` (default, plain text with the raw body) or `json` (one JSON object per run)                                                                                     |
 | `--capture-body-limit SIZE`                     | Max response body bytes recorded per run (default: `256K`; accepts `512`, `256K`, `1M`, `2MB`)                                                                                                       |
 | `--capture-no-body`                             | Record timings, status and headers but not the response body                                                                                                                                         |
-| `--capture-secrets`                             | Record the command statement verbatim; by default `Authorization`-style header values and literal `-b` cookie data are written as `<redacted>`                                                        |
+| `--capture-secrets`                             | Record the command statement verbatim; by default `Authorization`-style header values, literal `-b` cookie data, `-d` bodies (not `@file`) and URL credentials are written as `<redacted>`                                                        |
 
 ## [Prometheus exporter](prometheus.md)
 
